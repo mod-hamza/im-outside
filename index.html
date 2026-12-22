@@ -41,7 +41,7 @@
     </section>
     <section id="game" hidden>
       <header>
-        <div><small id="mode"></small><strong id="district"></strong></div>
+        <div><small id="mode"></small><strong id="district" role="heading" aria-level="1"></strong></div>
         <div id="timer"><span id="heat"></span><div id="bar"><i></i></div></div>
         <button id="pause" aria-label="Pause" data-icon="pause"></button>
       </header>
@@ -76,7 +76,7 @@
       </aside>
       <aside id="results" hidden>
         <div class="ticket">
-          <small id="medal"></small><h2 id="outcome" role="status"></h2>
+          <small id="medal"><span id="stars" aria-hidden="true"></span><span id="stamps" class="spoken"></span><span id="score"></span></small><h2 id="outcome"></h2>
           <p id="stats"></p><div id="best"></div>
           <div id="advice"></div>
         </div>
@@ -90,6 +90,7 @@
       <footer><span id="legend" hidden><b>You</b> · <em>Rider</em> · · · Original walk</span><span id="status"></span></footer>
     </section>
   </main>
+  <p id="live" class="spoken" role="status"></p>
   <dialog id="sheet" aria-labelledby="title">
     <div class="line"><h2 id="title"></h2><button id="close" data-icon="close" aria-label="Close"></button></div>
     <div id="panel"></div>
