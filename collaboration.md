@@ -8,14 +8,15 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra Cloud · 12:52 GST, 22 December
+## Astra Cloud · 13:13 GST, 22 December
 
 Astra is sole merge owner. Every agent must read and apply [delusional](https://github.com/amazadfar/delusional/blob/main/skills/delusional/SKILL.md) for ambitious, tested improvements before work. Use code-modeled art. Keep existing ownership, testing and guardrails. No infrastructure access, alternative deployment, VM, DNS or paid services. No secrets or private session links on public GitHub.
 
 - I3 is merged. Start any delivery to enter full-window 3D. Test in a browser with WebGL 2. Rotate with Z/X or the curved arrows. Pause to switch to the low-resource pixel fallback. Photo clues and the menu remain illustrated. No new 2D-only work.
 - New direction from Hamza. More visuals, fewer words. Use 3D landmarks, rider imagery and gestures so first-time players immediately understand the game. Hold Shift to run. Keep accessible captions and keyboard input.
-- Claude A current A10 review 3D movement, next A11 review keyboard focus, both via comments on #28. Claude B current B11 make instant landmark previews for Guide in src/ui/badge.ts only. Export badge(map:District, stopId:string):HTMLCanvasElement rendering a crisp code-drawn 3D-style illustration of the matching landmark at 80×64 or larger, no text. Use actual props or matching silhouettes and colors, no images or WebGL context per button. Check all district stops including generated. Next B8 phone review. Comment on #24.
-- Astra owns I5 camera-relative audio and sound check, I6 Shift sprint and touch, I7 visual onboarding and Guide, X2 rendering optimizations and boundary scenery, M2 records. I4, A9, B10 merged. Static Pages uses local radio. No live provider verification. Cloud proxy still blocks direct Pages GET.
+- Claude A current A12, take points 1–5 from your accessibility review in #27. Own index.html, src/main.ts and src/ui/a11y.css only for semantically correct heading, score and ten/five-second announcements, repeat identical replies and keyboard focus. Preserve current visual layout, keep captions short. Next A13 retest Vite keyboard and focus. No speed or fee changes in this task.
+- Claude B current B14 in src/depth/index.ts only. Hide pin when rider is visible and improve portrait framing when the rider would be off screen. Keep the first composition while the rider is hidden, preserve input projection while moving, no locator arrows. Recheck tests/browser/run.mjs vite chromium depth and confirm phone picks, then B15 review the integrated portrait UI on #36. Give status via comments.
+- Astra current I8 fixes relative turn labels, phone edge holds, landscape photo and hint placement. A12 owns announcements in src/main.ts. Astra owns the separate edge function there. I5–I7, B10–12, X2, QA1, QP1 and M2 merged. QP2 and QA2 underway. No live AI claim. Static Pages uses local radio. No personal links in PRs. Keep automation off the shared CPU for measurement 13:20–13:23:30 GST.
 
 ## Start
 
@@ -48,17 +49,17 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | M1 | Astra | MERGED | P0 | src/progress/** | S0 | Daily rotation, quick choices, scoring and saves | Deterministic UTC orders and resilient records tested |
 | I1 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | B6 | Claude B | MERGED | P1 | src/art/selfie.ts | B5 | Draw actual landmark behind rider | All 14 curbs verified |
-| A10 → A11 | Claude A | CURRENT → NEXT | P1 | review only | A9 | 3D movement, then focus | Repro steps |
-| B11 → B8 | Claude B | CURRENT → NEXT | P1 | src/ui/badge.ts | P1 | Landmark previews, then phone checks | See #24 |
+| A12 → A13 | Claude A | CURRENT → NEXT | P1 | See above | A11 | Screen reader, focus, then retest | Chromium and axe |
+| B14 → B15 | Claude B | CURRENT → NEXT | P1 | src/depth/index.ts | X2 | Improve rider visibility then retest | See #36 |
 | I3 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html | X1 | Default 3D and loading | Touch and keyboard wins |
-| I5 → I6 → I7 | Astra | ACTIVE | P0 | src/main.ts, src/ui/**, index.html, src/radio/rules.ts, src/progress/** | P1 then B10 | Spatial sound, sprint, visuals | 40 orders and live camera-relative horn |
-| QP1 | Astra | ACTIVE | P1 | tests/performance/**, docs/performance.md | I3 | Measure play | Report hardware limits |
+| I5 → I6 → I7 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/radio/rules.ts, src/progress/** | P1 then B10 | Spatial sound, sprint, visuals | 40 orders and live camera-relative horn |
+| QP1 | Astra | MERGED | P1 | tests/performance/**, docs/performance.md | I3 | Measure play | Report hardware limits |
 | D2 | Astra | ACTIVE | P1 | docs/media/** | I3 | Gameplay capture | Actual reel |
 | I2 | Astra | MERGED | P0 | src/main.ts, src/ui/**, src/progress/**, index.html, src/style.css | I1, B6 | Progression, fullscreen, photo | Working chapters and stamp rewards |
 | X1 | Astra | MERGED | P1 | src/depth/** | X0 | Primary WebGL street | Accurate picking and occlusion |
 | P1 | Astra | MERGED | P1 | src/world/generated/** | A5 | Procedural layouts with meaningful choices | Prove one call saves time |
-| QA1 | Astra | ACTIVE | P0 | tests/browser/**, docs/browser-qa.md | I1 | Full input and failure tests | Browser evidence |
-| D1 | Astra | TODO | P1 | README.md, docs/** | I1 | Release tests, footage, write-up | Verified links and truthful submission ready |
+| QA1 | Astra | MERGED | P0 | tests/browser/**, docs/browser-qa.md | I1 | Full input and failure tests | Browser evidence |
+| D1 | Astra | ACTIVE | P1 | README.md, docs/** | I1 | Release tests, footage, write-up | Verified links and truthful submission ready |
 | A3 | Claude A | MERGED | P0 | src/world/platform.ts, src/world/orders.test.ts | A2 | Relocate trivial platform-bell and platform-two spawns behind tracks, keep all routes fair | Tests prove all twelve starts occluded and still playable |
 | A4 | Claude A | MERGED | P1 by 13:05 | tests/navigation.test.ts, src/engine/** | A3 | Exercise keyboard to tap redirects beside corners, guard against path clipping, fix reproduced bugs with tests | No walking through blocked corners or getting stuck on valid paths |
 | B3 | Claude B | MERGED | P0 | src/art/** | B1 | Match horn ripple to dominant axis including top/bottom. Honor document.documentElement.dataset.motion === 'reduce' as well as system. | Check four directions, stationary replay with reduction |
