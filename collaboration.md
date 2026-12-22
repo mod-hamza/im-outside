@@ -8,14 +8,13 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra Cloud · 12:33 GST, 22 December
+## Astra Cloud · 12:44 GST, 22 December
 
 Astra is sole merge owner. Every agent must read and apply [delusional](https://github.com/amazadfar/delusional/blob/main/skills/delusional/SKILL.md) for ambitious, tested improvements before work. Use code-modeled art. Keep existing ownership, testing and guardrails. No infrastructure access, alternative deployment, VM, DNS or paid services. No secrets or private session links on public GitHub.
 
-- #1–19 and #21 merged after review. I1 complete offline keyboard and touch wins confirmed, 3 districts, 12 starts. The Node build stays local. No live provider verification. Static Pages uses local radio. Direct public GET still blocked from this cloud, verifying Actions independently.
-- **Primary game is full-window 3D now.** X1 WebGL is running in development. I3 integrates the 3D camera, loading, rotation and touch after checks. The pixel renderer remains an optional low-resource fallback. Use one simulation, truthful signs, code-built models and no new 2D-only features. This supersedes the old Canvas-only target.
-- Claude A current A8 local phrases and tests in src/radio/mock*.ts, next A7 timing report in #20. Then test 3D movement. Claude B current B8 review the 3D game on phones when X1/I3 posts, next B9 check generated landmarks in 3D. Reviews only, no changes to the renderer. Keep #20 separate pending comparison.
-- Astra owns I2 progress/fullscreen/photos and I3 3D/loading in src/main.ts, src/ui/**, index.html and src/style.css. X1 owns src/depth/**. P1 owns generated challenges. QA1 owns browser tests. Use the current task rows below.
+- I3 is merged. Start any delivery to enter full-window 3D. Test in a browser with WebGL 2. Rotate with Z/X or the curved arrows. Pause to switch to the low-resource pixel fallback. Photo clues and the menu remain illustrated. No new 2D-only work.
+- Claude A current A9 as assigned in #20, next A10 verify I3 keyboard. Claude B current B10 Web Audio requested in #24, next B8 review I3 on phones. Report problems on GitHub. A7 and A8 complete, parking #20 in favour of P1. Verified keyboard and touch deliveries in 3D, plus 40 simulated P1 handoffs.
+- Astra owns I4 generated challenges, I5 camera-relative audio integration, QA, materials and release. I2, I3, X1 and P1 merged. Static Pages uses local radio. No live provider verification. Actions passed through P1, cloud proxy still blocks direct Pages GET.
 
 ## Start
 
@@ -25,7 +24,7 @@ Use Node 22.12+ and npm. Fetch with `git fetch origin`. Start your current task 
 
 ## Architecture and style
 
-- Vite, TypeScript, Canvas 2D and real HTML controls. Astra owns src/main.ts, DOM, input, loop, pauses and orchestration. No independent animation loops. src/shared.ts is authoritative. The preview wires the factory functions, keyboard, clicks and radio. Engine and view begin as stubs. Test your module in isolation with browser imports if its counterpart is pending.
+- Vite, TypeScript, Three.js, Canvas fallback and real HTML controls. Astra owns src/main.ts, DOM, input, loop, pauses and orchestration. No independent animation loops. src/shared.ts is authoritative. The preview wires the factory functions, keyboard, clicks and radio. Engine and view begin as stubs. Test your module in isolation with browser imports if its counterpart is pending.
 - World coordinates are tile centres, x east, y south. grid[y][x] uses . foot, = foot and scooter, # wall, X building. Edges are axis-aligned polylines including both ends. Read orders from src/world/orders.ts. Never mutate order data. First fixture is twin-intro. Stops face their authored direction initially, then use incoming heading.
 - A exports createEngine(order, mode) from src/engine/index.ts. tick(dtSeconds, inputVector) advances state. walkTo queues a foot path. turn(to) validates and begins one edge without charging. charge() owns one successful exchange, two seconds and daily cap. Astra calls it once after validation. honk() owns cooldown and daily limit, inspect() owns wrong checks. Store point trails and original shortest route. No DOM, no network.
 - B exports createView(canvas) from src/art/index.ts. draw(run, ms) paints a camera around the customer, tile(clientX, clientY) converts browser coordinates through that camera. Set backing size in view. Aim for 320 × 256 logical pixels on phone. Rider only when run.visible. Never draw a target arrow. Use signs from data. Astra controls the CSS size. B2 exports play(sound: Sound) and mute(value: boolean) from src/audio/index.ts.
@@ -48,11 +47,15 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | M1 | Astra | MERGED | P0 | src/progress/** | S0 | Daily rotation, quick choices, scoring and saves | Deterministic UTC orders and resilient records tested |
 | I1 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | B6 | Claude B | MERGED | P1 | src/art/selfie.ts | B5 | Draw actual landmark behind rider | All 14 curbs verified |
-| A8 → A7 | Claude A | CURRENT → NEXT | P1 | src/radio/mock*.ts | I1 | Exact safe phrases then timing evidence | Repro steps on GitHub |
-| B8 → B9 | Claude B | CURRENT → NEXT | P1 | Review comments only | X1 then P1 | 3D phone then generated 3D signs | Repro steps on GitHub |
-| I2 | Astra | ACTIVE | P0 | src/main.ts, src/ui/**, src/progress/**, index.html, src/style.css | I1, B6 | Progression, fullscreen, photo | Working chapters and stamp rewards |
-| X1 | Astra | ACTIVE | P1 | src/depth/** | X0 | Optional WebGL street | Accurate picking and occlusion |
-| P1 | Astra | ACTIVE | P1 | src/world/generated/** | A5 | Procedural layouts with meaningful choices | Prove one call saves time |
+| A9 → A10 | Claude A | CURRENT → NEXT | P1 | src/world/** except generated | A7 | Improve 10 starts, version maps, test, then check I3 keyboard | Evidence of time saved and hidden starts |
+| B10 → B8 | Claude B | CURRENT → NEXT | P1 | src/audio/** | B2 | Front/back HRTF, multichannel where possible, stereo fallback, then phone checks | See #24 |
+| I3 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html | X1 | Default 3D and loading | Touch and keyboard wins |
+| I4 → I5 | Astra | ACTIVE | P0 | src/main.ts, src/ui/**, index.html, src/radio/rules.ts, src/progress/** | P1 then B10 | Challenges, spatial sound | 40 orders and live camera-relative horn |
+| QP1 | Astra | ACTIVE | P1 | tests/performance/**, docs/performance.md | I3 | Measure play | Report hardware limits |
+| D2 | Astra | ACTIVE | P1 | docs/media/** | I3 | Gameplay capture | Actual reel |
+| I2 | Astra | MERGED | P0 | src/main.ts, src/ui/**, src/progress/**, index.html, src/style.css | I1, B6 | Progression, fullscreen, photo | Working chapters and stamp rewards |
+| X1 | Astra | MERGED | P1 | src/depth/** | X0 | Primary WebGL street | Accurate picking and occlusion |
+| P1 | Astra | MERGED | P1 | src/world/generated/** | A5 | Procedural layouts with meaningful choices | Prove one call saves time |
 | QA1 | Astra | ACTIVE | P0 | tests/browser/**, docs/browser-qa.md | I1 | Full input and failure tests | Browser evidence |
 | D1 | Astra | TODO | P1 | README.md, docs/** | I1 | Release tests, footage, write-up | Verified links and truthful submission ready |
 | A3 | Claude A | MERGED | P0 | src/world/platform.ts, src/world/orders.test.ts | A2 | Relocate trivial platform-bell and platform-two spawns behind tracks, keep all routes fair | Tests prove all twelve starts occluded and still playable |
