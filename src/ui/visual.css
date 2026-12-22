@@ -98,3 +98,8 @@
 #receipt .badge{width:40px!important;height:auto!important}
 .rendezvous{display:flex;align-items:center;gap:14px;font-size:18px;font-weight:850;color:var(--gold)}
 @media(max-width:900px){#receipt .badge{width:32px!important}}
+
+.chapter.district{grid-template-columns:1.25fr repeat(4,minmax(0,1fr))}
+#panel .district .badge{width:100%!important;height:auto!important;align-self:center;image-rendering:auto}
+.district button:disabled span{display:flex;font-size:15px}
+.district button:not(.gold) span{color:var(--gold)}
