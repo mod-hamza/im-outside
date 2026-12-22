@@ -22,10 +22,18 @@ export function scene(request: RadioRequest) {
   if (!order || order.map.version !== request.version) return null
   const stop = order.map.stops.find(s => s.id === request.stop)
   if (!stop) return null
-  const legalHeading = request.revision === 0
-    ? order.start === stop.id && stop.facing === request.facing
-    : order.map.stops.some(s => s.edges.some(e => e.to === stop.id && heading(e, true) === request.facing))
-  return legalHeading ? { stop, map: order.map } : null
+  // Departure and arrival each increment revision. Only a parked rider may answer.
+  // Even a 45-second order cannot pay for more than 22 two-second directions.
+  const { revision, facing } = request
+  if (!Number.isInteger(revision) || revision < 0 || revision > 44 || revision % 2) return null
+  if (!revision) return order.start === stop.id && stop.facing === facing ? { stop, map: order.map } : null
+
+  let possible = new Set([order.start])
+  for (let step = 2; step <= revision; step += 2) {
+    const exits = order.map.stops.filter(s => possible.has(s.id)).flatMap(s => s.edges)
+    possible = new Set(exits.filter(e => step < revision || heading(e, true) === facing).map(e => e.to))
+  }
+  return possible.has(stop.id) ? { stop, map: order.map } : null
 }
 
 export function record(value: unknown, keys: string[]): value is Record<string, unknown> {
@@ -43,18 +51,51 @@ export function legal(value: unknown, stop: Stop, facing: Facing, message: strin
   if (!('to' in value)) return record(value, ['action', 'ask'])
   if (!record(value, 'ask' in value ? ['action', 'ask', 'to'] : ['action', 'to'])) return false
   const edge = stop.edges.find(e => e.to === value.to)
-  if (!edge || forbiddenMove.test(message) || !movementCue.test(message)) return false
-  const text = message.toLowerCase()
-  const mentioned = stop.edges.filter(e => text.includes(e.sign.toLowerCase()))
-  if (mentioned.length && !mentioned.includes(edge)) return false
-  const turn = relativeTurn(edge, facing)
-  const commands = text.matchAll(/(?:^|\b(?:turn|take|go|head|your|bear|keep)\s+(?:a |the |your )?)(right|left|straight)\b/g)
-  for (const [, direction] of commands) if (direction !== turn) return false
-  return true
+  return !!edge && matchesMove(message, edge, stop, facing)
 }
 
-const forbiddenMove = /\b(?:never|not|don['’]?t|twice|thrice|two turns|then (?:turn|go|head|take))\b/i
-const movementCue = /^(?:your )?(?:left|right|straight|back)\b|\b(?:turn|head|take|come|go|ride|move|follow|drive|towards?|swing|meet|continue|proceed|steer|veer|bear|pass|pull up)\b/i
+// Anchor explicit references in the street's own labels, including the aliases
+// in the spoken tutorial. The model may select an exit, never invent a sign.
+export function landmarkWords(text: string): string[] {
+  return text.toLowerCase()
+    .replace(/\b(?:drum|barrel|cistern)\b/g, 'tank')
+    .replace(/\b(?:loaf|bread|baker)\b/g, 'bakery')
+    .replace(/\b(?:cross|pharmacy)\b/g, 'clinic')
+    .replace(/\b(?:laundrette|laundromat|washer|washing)\b/g, 'laundry')
+    .replace(/\b(?:cycle|bicycle)\b/g, 'bike')
+    .replace(/\b(ramp|number) one\b/g, '$1 1').replace(/\b(ramp|number) two\b/g, '$1 2')
+    .match(/\b(?:tank|ladder|fish|shutter|wall|tea|bakery|clinic|bus|clock|cart|bike|wheel|laundry|market|awning|bell|suitcase|fan|newspaper|kiosk|taxi|ramp|footbridge|tracks|[0-9]+)\b/g) ?? []
+}
+
+const forbiddenMove = /\b(?:no|never|not|\w+n't|dont|wait|stay|hold|twice|thrice|two (?:turns|rights|lefts)|then (?:turn|go|head|take))\b/
+const movementCue = /^(?:your )?(?:left|right|straight|back)\b|\b(?:turn|head|take|come|go|ride|move|follow|drive|towards?|swing|meet|continue|proceed|steer|veer|bear|pass|pull up)\b/
+const question = /^(?:what|where|when|how|which|why|is|are|do|does|should|can (?:i|we|you (?:see|hear|tell)))\b/
+const compass = { N: 'north', E: 'east', S: 'south', W: 'west' }
+
+function matchesMove(message: string, edge: Edge, stop: Stop, facing: Facing) {
+  const text = message.trim().toLowerCase().replace(/’/g, "'").replace(/\s+/g, ' ')
+    .replace(/\b(?:your|my|the) head\b/g, '').replace(/\bstraight ahead\b/g, 'straight')
+    .replace(/\b(?:otherwise|else) (?:please )?(?:wait|stay|hold)\b/g, '')
+  if (forbiddenMove.test(text)) return false
+  // Ignore a separate question in a mixed call, even if it mentions a turn.
+  const instructions = text.split(/[.!?;,]/).map(s => s.trim()).filter(s => !question.test(s) && movementCue.test(s))
+  if (instructions.length !== 1) return false
+  const command = instructions[0].replace(/^if\b.*?\b(turn|take|go|head|ride|move)\b/, '$1').split(/\b(?:if|unless)\b/)[0]
+  const directions = command.match(/\b(?:right|left|straight|back|around|ahead|north|east|south|west)\b/g) ?? []
+  if (directions.length > 1) return false
+  const turn = directions[0]?.replace('around', 'back').replace('ahead', 'straight')
+  if (turn && turn !== relativeTurn(edge, facing) && turn !== compass[heading(edge)]) return false
+  const names = landmarkWords(command)
+  if (!names.length) {
+    const toward = command.match(/\b(?:to|at|towards?|past) (?:the |your )?(\w+)/)?.[1]
+    return !!turn && (!toward || toward === directions[0])
+  }
+  const matches = stop.edges.filter(e => {
+    const words = landmarkWords(e.sign)
+    return names.every(name => words.includes(name))
+  })
+  return matches.includes(edge) && (!!turn || matches.length === 1)
+}
 
 export const maxAudio = 512 * 1024
 export function extension(mime: string) {

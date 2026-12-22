@@ -1,7 +1,23 @@
 import { extension, maxAudio } from '../src/radio/rules.js'
 import { endpoint, fail } from '../src/radio/server/proxy.js'
 
-const signatures = { webm: [26, 69, 223, 163], ogg: [79, 103, 103, 83], mp4: [102, 116, 121, 112] }
+// Cheap container and track checks on an already bounded upload. Avoid invoking
+// media decoders on the server. These checks cannot prove duration or playability.
+async function hasAudio(file: File, ext: NonNullable<ReturnType<typeof extension>>) {
+  if (file.size < 64) return false
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const tags = new TextDecoder('latin1').decode(bytes)
+  if (ext === 'webm') {
+    return bytes[0] === 26 && bytes[1] === 69 && bytes[2] === 223 && bytes[3] === 163
+      && tags.includes('webm') && /A_OPUS|A_VORBIS/.test(tags) && !/V_VP[89]|V_AV1|V_MPEG/.test(tags)
+  }
+  if (ext === 'ogg') {
+    return tags.startsWith('OggS') && bytes[4] === 0 && tags.includes('OggS', 27)
+      && /OpusHead|vorbis/.test(tags) && !tags.includes('theora')
+  }
+  return tags.slice(4, 8) === 'ftyp' && tags.includes('soun') && tags.includes('mdat')
+    && /mp4a|Opus/.test(tags) && !tags.includes('vide')
+}
 
 function transcript(result: unknown) {
   if (!result || typeof result !== 'object' || !('text' in result) || typeof result.text !== 'string') return null
@@ -16,9 +32,7 @@ export const POST = endpoint('audio/transcriptions', 'multipart/form-data', maxA
   if (audio.size > maxAudio) return fail(413)
   const ext = extension(audio.type)
   if (!ext || !audio.name.toLowerCase().endsWith('.' + ext)) return fail(415)
-  const bytes = new Uint8Array(await audio.slice(0, 8).arrayBuffer())
-  const offset = ext === 'mp4' ? 4 : 0 // MP4's ftyp follows the box length.
-  if (!signatures[ext].every((byte, i) => bytes[i + offset] === byte)) return fail(415)
+  if (!await hasAudio(audio, ext)) return fail(415)
 
   const form = new FormData()
   form.append('file', audio, 'call.' + ext)
