@@ -20,3 +20,5 @@ Recorded from the local production build at `73640f9` on 22 December 2026. All c
 Playwright sent keyboard and pointer input to Chromium. To keep motion smooth on software WebGL, the browser clock advanced in 1/30-second steps. Cuts skip menu navigation between orders. Delivery times come from the game clock and include call charges. The recording does not measure device frame rates.
 
 Chromium rendered the game’s Web Audio effects in stereo. The edit adds an original synthesized score, captions and key indicators below the game. FFmpeg encoded the 1280 × 720 picture as H.264 with AAC audio.
+
+Measured after AAC encoding, the stereo mix has an integrated loudness of −17.0 LUFS and a true peak of −1.3 dBTP.
