@@ -80,7 +80,7 @@ function ready(){
   update()
   draw(performance.now())
   previous=performance.now()
-  if(!sheet.open && !document.hidden && engine.state.phase==='ready')firstWalk(el('hint'),canvas)
+  if(!sheet.open && !document.hidden && engine.state.phase==='ready')firstDelivery ||= firstWalk(el('hint'),canvas)
   if(!sheet.open) canvas.focus({preventScroll:true})
   if(document.hidden && phase==='street')pause()
 }
@@ -118,6 +118,7 @@ let engine=createEngine(intro,'quick')
 let day='', link:Link={draft:'',live:false,attempts:0}
 let clues:{revision:number, label:string, fact:string, picture?:HTMLCanvasElement}[]=[]
 let meeting:{to:string, sign:string}|undefined
+let firstDelivery=false
 let radio:ReturnType<typeof openRadio>|undefined
 let previous=0, stepAt=0, nearest=Infinity, tipUntil=0
 let phase:'home'|'street'|'result'='home'
@@ -412,6 +413,7 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   clues=[]
   button('receipt').classList.remove('fresh')
   meeting=undefined
+  firstDelivery=false
   stepAt=0
   nearest=Infinity
   phase='street'
@@ -597,6 +599,7 @@ function commit(decision:Decision, live:boolean, source?:'photo'|Point){
   }
   if(edge && engine.turn(edge.to)){
     meeting=edge
+    if(firstDelivery)text('meetSign',edge.sign)
     lines.push('On my way to '+edge.sign+'.')
   }
   drawReceipt()
@@ -632,6 +635,7 @@ function update(){
   el('you').hidden=canvas!==spatial||s.phase!=='ready'
   text('status',link.live?'Live radio':'Local radio')
   el('hint').hidden=s.phase!=='ready'||!!s.horns
+  el('runTo').hidden=!firstDelivery || !s.target || s.phase!=='playing'
 }
 
 const movement=['a','d','w','s','arrowup','arrowdown','arrowright','arrowleft']

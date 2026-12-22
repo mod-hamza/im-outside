@@ -68,3 +68,15 @@
     top:max(104px,14dvh);left:auto;right:76px;transform:none;width:clamp(350px,28vw,430px)
   }
 }
+#runTo{
+  position:absolute;top:12px;left:50%;transform:translateX(-50%);pointer-events:none;
+  display:flex;align-items:center;gap:7px;padding:7px 11px;max-width:calc(100% - 12px);
+  color:var(--paper);background:#17172ef5;border:2px solid var(--mint);border-radius:10px;
+  box-shadow:0 3px var(--ink);font:800 15px/1.25 system-ui;text-align:center;width:max-content
+}
+#runTo i{display:flex;color:var(--mint);font-size:19px}
+#meetSign{color:var(--gold)}
+.spatial #runTo{top:max(82px,calc(68px + env(safe-area-inset-top)));max-width:calc(100% - 120px)}
+@media(max-width:480px),(max-height:540px){
+  .spatial #runTo{top:max(72px,calc(64px + env(safe-area-inset-top)));font-size:13px;padding:5px 8px}
+}
