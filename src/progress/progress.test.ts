@@ -153,3 +153,22 @@ describe('safe local progress', () => {
     }
   })
 })
+
+test('a map update keeps history without displaying old records on the new course',()=>{
+  const store=memory(), old=createProgress(store)
+  const day='2026-12-22'
+  const previous={...intro,map:{...intro.map,version:intro.map.version-1}}
+  old.record(fixture({order:previous}),false)
+  old.record(fixture({order:previous,mode:'daily'}),false,day)
+  const current=createProgress(store)
+  expect(current.best(intro.map.id,undefined,intro.map.version)).toBeUndefined()
+  expect(current.daily(day,undefined,intro).first).toBeUndefined()
+  expect(current.daily(day,undefined,previous).best?.tenths).toBe(50)
+  expect(current.streak(today)).toBe(1)
+  current.record(fixture({remaining:30}),false)
+  current.record(fixture({mode:'daily',remaining:30}),false,day)
+  expect(current.best(intro.map.id,undefined,intro.map.version)?.tenths).toBe(150)
+  expect(current.daily(day,undefined,intro).first?.tenths).toBe(100)
+  expect(current.daily(day,undefined,orders[1]).best).toBeUndefined()
+  expect(current.streak(today)).toBe(1)
+})

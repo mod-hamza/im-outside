@@ -105,13 +105,14 @@ export function createProgress(storage?: Store) {
       return data.bests.filter(s=>s.mode==='quick' && s.mapId===order.map.id &&
         s.orderId===order.id && s.version===order.map.version).reduce((best,s)=>Math.max(best,s.stamps),0)
     },
-    best(mapId: string, live?: boolean) {
+    best(mapId: string, live?: boolean, version?: number) {
       const best = data.bests.filter(s => s.mode === 'quick' && s.mapId === mapId &&
-        (live === undefined || s.live === live)).sort(rank).at(0)
+        (version === undefined || s.version === version) && (live === undefined || s.live === live)).sort(rank).at(0)
       return best && present(best)
     },
-    daily(day: string, live?: boolean) {
+    daily(day: string, live?: boolean, order?: Order) {
       const matches = (s: Summary) => s.day === day && s.mode === 'daily' &&
+        (!order || (s.mapId === order.map.id && s.orderId === order.id && s.version === order.map.version)) &&
         (live === undefined || s.live === live)
       const first = data.firsts.find(matches)
       const best = data.bests.filter(matches).sort(rank).at(0)
