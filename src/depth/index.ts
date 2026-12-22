@@ -1,0 +1,217 @@
+import {
+  Color, Fog, Mesh, MeshBasicMaterial, PerspectiveCamera,
+  Plane, Raycaster, RingGeometry, Scene, Sprite, Vector2, Vector3, WebGLRenderer, type Group,
+} from 'three'
+import type { Point, Run, View } from '../shared'
+import { Compass } from './compass'
+import { district } from './district'
+import { customer, scooter } from './people'
+import { replay } from './replay'
+import { Shapes, cream, orange, sun, paint, tau } from './shapes'
+
+export type DepthView = View & {
+  orbit(delta:number): void
+  direction(input:Point): Point
+  side(caption:string): string
+}
+
+const views = new WeakMap<HTMLCanvasElement, DepthView>()
+const clamp = (v:number) => Math.max(0,Math.min(v,1))
+
+function remove(group:Group) {
+  group.removeFromParent()
+  group.traverse(node => {
+    if (node instanceof Mesh) {
+      node.geometry.dispose()
+      if (node.material !== paint) node.material.dispose()
+    }
+    if (node instanceof Sprite) {
+      node.material.map?.dispose()
+      node.material.dispose()
+    }
+  })
+}
+
+export function createDepth(canvas: HTMLCanvasElement): DepthView {
+  const old = views.get(canvas)
+  if (old) return old
+  const renderer = new WebGLRenderer({canvas,antialias:false})
+  const scene = new Scene(), compass = new Compass()
+  const fog = new Fog(0xffffff,10,31)
+  scene.fog=fog
+  const camera = new PerspectiveCamera(44,1,.5,150)
+
+  const player = customer(), rider = scooter()
+  scene.add(player.root,rider.root)
+  const marker = new Shapes()
+  marker.cone(orange,0,0,0,.451,.54,Math.PI)
+  marker.ball(orange,0,.228,0,.571)
+  marker.drum(cream,0,.266,0,.22,.545,Math.PI/2)
+  const pin = marker.mesh(scene)
+  const ripples = [0,1,2].map(i => {
+    const pulse = new Mesh(new RingGeometry(.957,1,42),new MeshBasicMaterial({
+      color:i===1 ? cream : sun, transparent:true,depthWrite:false,depthTest:false,
+    }))
+    pulse.rotation.x = -Math.PI/2
+    scene.add(pulse)
+    return pulse
+  })
+
+  let town: ReturnType<typeof district> | undefined, run:Run | undefined
+  let reveal: ReturnType<typeof replay> | undefined
+  let hornX = 0, hornZ = 0
+  let ended = 0, lastX = 0, lastZ = 0, horns = 0, heard = -Infinity, width = 0, height = 0
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const ray = new Raycaster(), screen = new Vector2(), plane = new Plane(new Vector3(0,1,0),0)
+  const target = new Vector3()
+
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    if (!w || !h || (w===width && h===height)) return
+    width=w
+    height=h
+    const ratio = Math.min(1.5,devicePixelRatio,960/w,720/h)
+    renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
+    camera.aspect=w/h
+    camera.updateProjectionMatrix()
+  }
+
+  function draw(s:Run, ms:number) {
+    resize()
+    const map=s.order.map, {x,y:z} = s.player
+    if (!town || run?.order.map !== map) {
+      if (town) remove(town.root)
+      town=district(map)
+      scene.add(town.root)
+      const night=map.id==='bazaar'
+      scene.background=new Color(night ? 0x633f8d : 0xffc397)
+      fog.color.copy(scene.background)
+    }
+    if (run!==s) {
+      if (reveal) remove(reveal.root)
+      reveal=undefined
+      run=s
+      ended=0
+      horns=s.horns
+      heard=-Infinity
+      lastX=x
+      lastZ=z
+      player.root.rotation.y=0
+    }
+    const calm = still.matches || document.documentElement.dataset.motion==='reduce'
+    const over=s.phase==='won' || s.phase==='lost'
+    if (over) ended ||= ms
+    const age = ms-ended
+    if (over && !reveal && (calm || age>(s.phase==='won' ? 1000 : 500))) {
+      reveal=replay(s)
+      scene.add(reveal.root)
+    }
+    const yaw = compass.turns*Math.PI/2 + .462
+    const dx=Math.sin(yaw), dz=Math.cos(yaw)
+    if (reveal) {
+      const distance = Math.max(reveal.width/camera.aspect,reveal.height)*1.38
+      camera.position.set(reveal.x,distance,reveal.z+.22*distance)
+      camera.lookAt(reveal.x,0,reveal.z)
+      reveal.advance(calm ? 1 : clamp((age-(s.phase==='won' ? 1000 : 500))/1800))
+      fog.near=distance*2
+      fog.far=distance*3
+    } else {
+      const distance = 8.45/Math.min(1,Math.max(.72,camera.aspect))
+      camera.position.set(x+dx*distance*.828,.867+distance*.561,z+dz*distance*.828)
+      camera.lookAt(x,.867,z)
+      fog.near=distance+1.3
+      fog.far=distance+(map.id==='bazaar' ? 14 : 22)
+    }
+
+    for (const {object,x:bx,z:bz,min} of town.folds) {
+      const front = (bx-x)*dx+(bz-z)*dz
+      const cross = Math.abs((bx-x)*dz-(bz-z)*dx)
+      const fold = reveal ? 1 : clamp((front+.29)*1.55)*clamp(4.8-cross)
+      object.scale.y=1-(1-min)*fold
+    }
+    for (const {site,badge,material,steam} of town.signs) {
+      const sx = site.position.x-x, sz=site.position.z-z
+      const front = sx*dx+sz*dz, cross = Math.abs(sx*dz-sz*dx)
+      const hide = clamp((front+.4)*2)*clamp((1.23-cross)*4)
+      material.uniforms.fade.value = reveal ? .27 : 1-.84*hide
+      badge.visible=!reveal && (hide<.7 || front<1.32)
+      for (let i=0;i<steam.length;i++) {
+        const {mesh,mist}=steam[i]
+        const phase=((calm ? 0 : ms/1280)+i/3)%1
+        mesh.position.set(.356+.053*Math.sin(phase*tau),1.081+.637*phase,.559)
+        mist.opacity=reveal ? 0 : (1-phase)*.69*(1-hide)
+      }
+    }
+    const moving = Math.hypot(x-lastX,z-lastZ)>.00001
+    if (moving) player.root.rotation.y=Math.atan2(x-lastX,z-lastZ)
+    lastX=x
+    lastZ=z
+    player.root.position.set(x,0,z)
+    player.stride(s.walked,moving && !calm,calm ? 0 : ms)
+    rider.root.visible=s.visible || over
+    rider.root.position.set(s.rider.x,0,s.rider.y)
+    rider.root.rotation.y={S:0,N:Math.PI,W:-Math.PI/2,E:Math.PI/2}[s.facing]
+    rider.driver.position.y=s.target && !calm ? Math.sin(ms/52)*.031 : 0
+    const pass=s.phase==='won' && !reveal && !calm ? clamp(age/475) : 0
+    rider.bag.position.set(0,.921,-.529)
+    if (pass) {
+      const aim = rider.root.worldToLocal(target.set(x,1.165,z))
+      rider.bag.position.lerp(aim,pass)
+      rider.bag.position.y+=Math.sin(pass*Math.PI)*1.08
+    }
+    pin.visible=!reveal
+    pin.position.set(map.pin.x,(map.id==='twin'?1.464:1.13)+(calm ? 0 : Math.sin(ms/358)*.073),map.pin.y)
+    pin.rotation.y=yaw
+
+    if (s.horns>horns) {
+      heard=ms
+      const ax=s.rider.x-x, az=s.rider.y-z
+      const nearby=Math.hypot(ax,az)<5
+      hornX=!nearby && Math.abs(ax)>=Math.abs(az) ? Math.sign(ax) : 0
+      hornZ=!nearby && !hornX ? Math.sign(az) : 0
+    }
+    horns=s.horns
+    for (let i=0;i<ripples.length;i++) {
+      const ring=ripples[i], progress=(ms-heard)/925
+      ring.visible=progress<1 && !over
+      if (!ring.visible) continue
+      if (hornX || hornZ) {
+        // Only a broad screen edge. A horn never pinpoints a hidden stop.
+        const side=compass.direction({x:hornX,y:-hornZ})
+        camera.updateMatrixWorld()
+        ring.position.set(side.x,side.y,.875).unproject(camera)
+        ring.quaternion.copy(camera.quaternion)
+      } else {
+        ring.position.set(x,.069,z)
+        ring.rotation.set(-Math.PI/2,0,0)
+      }
+      ring.scale.setScalar(.588+(calm ? 0 : progress*1.41)+i*.296)
+      ring.material.opacity=calm ? 1 : 1-progress
+    }
+    renderer.render(scene,camera)
+  }
+
+  function tile(clientX:number,clientY:number):Point {
+    const bounds=canvas.getBoundingClientRect()
+    if (!bounds.width || !bounds.height) return { x:-1,y:-1 }
+    const x=(clientX-bounds.left)*canvas.offsetWidth/bounds.width-canvas.clientLeft
+    const y=(clientY-bounds.top)*canvas.offsetHeight/bounds.height-canvas.clientTop
+    screen.set(2*x/canvas.clientWidth-1,1-2*y/canvas.clientHeight)
+    ray.setFromCamera(screen,camera)
+    if (town && run && !reveal) for (const {site,sign,material} of town.signs) {
+      if (Math.hypot(run.player.x-sign.x,run.player.y-sign.y)>2 || material.uniforms.fade.value<.25) continue
+      if (ray.intersectObject(site).length) return { x:sign.x,y:sign.y }
+    }
+    const point=ray.ray.intersectPlane(plane,target)
+    return point ? { x:Math.round(point.x),y:Math.round(point.z) } : { x:-1,y:-1 }
+  }
+
+  const view:DepthView = {
+    draw,tile,
+    orbit: delta => compass.orbit(delta),
+    direction: input => compass.direction(input),
+    side: caption => compass.side(caption),
+  }
+  views.set(canvas,view)
+  return view
+}
