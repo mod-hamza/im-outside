@@ -7,7 +7,7 @@ let made: FakeContext[]
 function param() {
   const p = { value: 1, set: (v: number) => { p.value = v },
     setValueAtTime: (v: number) => p.set(v), linearRampToValueAtTime: (v: number) => p.set(v),
-    exponentialRampToValueAtTime: (v: number) => p.set(v), cancelScheduledValues() {} }
+    exponentialRampToValueAtTime(v: number) { if (!v) throw new RangeError('zero'); p.set(v) }, setTargetAtTime: (v: number) => p.set(v), cancelScheduledValues() {} }
   return p
 }
 class FakeContext extends EventTarget {
@@ -16,13 +16,18 @@ class FakeContext extends EventTarget {
   sampleRate = 100
   destination = {}
   starts = 0
+  made = 0
+  stops: number[] = []
+  pans: { pan: ReturnType<typeof param> }[] = []
   gains: { gain: ReturnType<typeof param> }[] = []
   constructor() { super(); made.push(this) }
   node() {
-    return { gain: param(), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(),
-      attack: param(), release: param(), connect: (to: unknown) => to, start: () => { this.starts++ }, stop() {} }
+    this.made++
+    return { pan: param(), disconnect() {}, onended: null, gain: param(), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(),
+      attack: param(), release: param(), connect: (to: unknown) => to, start: () => { this.starts++ }, stop: (at: number) => { this.stops.push(at) } }
   }
   createGain() { const g = this.node(); this.gains.push(g); return g }
+  createStereoPanner() { const p = this.node(); this.pans.push(p); return p }
   createOscillator() { return this.node() }
   createBufferSource() { return this.node() }
   createBiquadFilter() { return this.node() }
@@ -105,4 +110,61 @@ test('sleeps while the page is hidden', async () => {
   document.dispatchEvent(new Event('visibilitychange'))
   await settle()
   expect(made[0].state).toBe('running')
+})
+
+test('the horn leans towards the rider in a few broad steps', async () => {
+  browser()
+  const { hornFrom } = await import('./index')
+  await tap()
+  const pan = (dx: number, dy: number) => { made[0].pans = []; hornFrom(dx, dy, true); return made[0].pans[0].pan.value }
+  expect(pan(0, -9)).toBe(0)
+  expect(pan(0, 9)).toBe(0)
+  expect(pan(9, 1)).toBeGreaterThan(pan(5, 9))
+  expect(pan(5, 9)).toBeGreaterThan(0)
+  expect(pan(-9, 1)).toBe(-pan(9, 1))
+  const steps = new Set(Array.from({ length: 360 }, (_, i) => pan(9 * Math.cos(i * Math.PI / 180), 9 * Math.sin(i * Math.PI / 180))))
+  expect([...steps].filter(s => s !== 0)).toHaveLength(4)
+  const before = made[0].starts
+  hornFrom(0, 0, false)
+  expect(made[0].starts - before).toBe(8) // the whole cue, even on top of the rider
+})
+
+test('the scooter reuses its nodes, then lets go on null or silence', async () => {
+  browser()
+  const { scooter, mute } = await import('./index')
+  await tap()
+  const ctx = made[0], state = { dx: 4, dy: 2, blocked: false }
+  scooter(state)
+  const nodes = ctx.made
+  for (let i = 1; i <= 600; i++) { ctx.currentTime = i / 60; scooter({ ...state, dx: 4 - i / 60 }) }
+  expect(ctx.made).toBe(nodes)
+  expect(ctx.stops.at(-1)! - ctx.currentTime).toBeLessThan(0.7) // booked in case the calls stop
+  scooter(null)
+  const booked = ctx.stops.length
+  expect(ctx.stops.at(-1)! - ctx.currentTime).toBeLessThan(0.4)
+  scooter(null)
+  expect(ctx.stops).toHaveLength(booked)
+  ctx.currentTime += 1
+  scooter(state)
+  expect(ctx.made).toBeGreaterThan(nodes)
+  const again = ctx.made
+  mute(true)
+  ctx.currentTime += 1
+  scooter(state)
+  expect(ctx.made).toBe(again)
+})
+
+test('hearing never throws without audio, panning or sensible numbers', async () => {
+  const states = [0, 3, NaN, Infinity].map(dx => ({ dx, dy: 0, blocked: true }))
+  const all = ({ hornFrom, scooter }: typeof import('./index')) => {
+    for (const s of [...states, null]) expect(() => { if (s) hornFrom(s.dx, s.dy, s.blocked); scooter(s) }).not.toThrow()
+  }
+  all(await import('./index'))
+  browser()
+  vi.stubGlobal('AudioContext', class extends FakeContext { constructor() { super(); Object.assign(this, { createStereoPanner: undefined }) } })
+  vi.resetModules()
+  const audio = await import('./index')
+  await tap()
+  all(audio)
+  expect(made[0].starts).toBeGreaterThan(0)
 })

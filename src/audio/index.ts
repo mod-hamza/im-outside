@@ -2,13 +2,17 @@ import type { Sound } from '../shared'
 
 type Rig = { ctx: AudioContext; bus: AudioNode; master: GainNode; hiss: AudioBuffer }
 type Tone = { at: number; hz: number; to?: number; long: number; vol: number; type?: OscillatorType; soft?: number; hold?: number; out?: AudioNode }
+type Honk = { vol: number; dull: number; late: number; slap: number; out: AudioNode; back?: AudioNode }
+type Putter = { level: AudioParam; dull: AudioParam; pan?: AudioParam; end: AudioNode; engine: AudioScheduledSourceNode[]; until: number; leaving: boolean }
 type Noise = { at: number; hz: number; to?: number; long: number; vol: number; q?: number; soft?: number }
 
 const LEVEL = 0.9
+const PUTTER = 0.2 // about 14 dB under the horn at any distance
 const FRESH = 300 // ms a cue may wait for the context to wake before it is stale
 let rig: Rig | null = null
 let muted = false
-let waiting: { sound: Sound; since: number }[] = []
+let waiting: { sound: Sound; since: number; cue: (r: Rig, t: number) => void }[] = []
+let putter: Putter | null = null
 
 const hidden = () => typeof document !== 'undefined' && document.hidden
 
@@ -68,15 +72,38 @@ function noise(r: Rig, { at, hz, to, long, vol, q = 1, soft }: Noise) {
   n.stop(at + long)
 }
 
-function beep(r: Rig, at: number, long: number, vol: number, muffle: number) {
+function beep(r: Rig, at: number, long: number, vol: number, muffle: number, out: AudioNode) {
   const wall = r.ctx.createBiquadFilter()
   wall.type = 'lowpass'
   wall.frequency.value = muffle
   wall.Q.value = 2.5
-  wall.connect(r.bus)
+  wall.connect(out)
   const reed = { at, long, soft: 0.012, hold: long * 0.7, out: wall }
   tone(r, { ...reed, hz: 415, to: 405, vol, type: 'sawtooth' })
   tone(r, { ...reed, hz: 522, to: 512, vol: vol * 0.7, type: 'square' })
+}
+
+// Meep-meep, then a duller slap back off the far side of the street
+function meep(r: Rig, t: number, { vol, dull, late, slap, out, back = out }: Honk) {
+  for (const [at, long] of [[0, 0.15], [0.21, 0.32]]) {
+    beep(r, t + at, long, vol, dull, out)
+    beep(r, t + at + late, long, slap, Math.max(450, dull * 7 / 15), back)
+  }
+}
+
+// Only five broad sides, so the sound never becomes an arrow. The outer two begin where the caption says left or right.
+// Up and down both land in the middle: two ears cannot tell them apart, and the caption already does.
+function side(dx: number, dy: number) {
+  const lean = dx / Math.max(0.5, Math.hypot(dx, dy)), a = Math.abs(lean)
+  return Math.sign(lean) * (a < 0.383 ? 0 : a < 0.707 ? 0.45 : 0.7)
+}
+
+function panner(r: Rig, pan: number) {
+  if (!r.ctx.createStereoPanner) return null // Old phones keep the distance cues
+  const p = r.ctx.createStereoPanner()
+  p.pan.value = pan
+  p.connect(r.bus)
+  return p
 }
 
 const cues: Record<Sound, (r: Rig, t: number) => void> = {
@@ -88,13 +115,7 @@ const cues: Record<Sound, (r: Rig, t: number) => void> = {
       tone(r, { at, hz: hz * 2.7, long: 0.04, vol: 0.035, type: 'sine' })
     }
   },
-  // Meep-meep over the wall, then a duller slap back off the far side of the street
-  horn(r, t) {
-    for (const [at, long] of [[0, 0.15], [0.21, 0.32]]) {
-      beep(r, t + at, long, 0.42, 1500)
-      beep(r, t + at + 0.17, long, 0.06, 700)
-    }
-  },
+  horn(r, t) { meep(r, t, { vol: 0.42, dull: 1500, late: 0.17, slap: 0.06, out: r.bus }) },
   step(r, t) {
     const lean = 0.85 + Math.random() * 0.3
     noise(r, { at: t, hz: 620 * lean, to: 380 * lean, long: 0.06, vol: 0.4, soft: 0.006 })
@@ -134,7 +155,7 @@ function flush() {
   if (!rig || rig.ctx.state !== 'running') return
   const now = performance.now(), due = waiting.filter(w => now - w.since < FRESH)
   waiting = []
-  for (const w of due) cues[w.sound](rig, rig.ctx.currentTime + 0.005)
+  for (const w of due) w.cue(rig, rig.ctx.currentTime + 0.005)
 }
 
 function wake() {
@@ -145,20 +166,102 @@ function wake() {
   } catch { /* No audio on this device: the game plays on silently */ }
 }
 
-export function play(sound: Sound): void {
+function queue(sound: Sound, cue = cues[sound]) {
   if (muted || hidden() || typeof window === 'undefined') return
   try {
     if (!rig && navigator.userActivation?.hasBeenActive) wake()
     const since = performance.now()
     waiting = waiting.filter(w => since - w.since < FRESH && w.sound !== sound)
-    waiting.push({ sound, since })
+    waiting.push({ sound, since, cue })
     flush()
   } catch { waiting = [] }
 }
 
+export function play(sound: Sound): void { queue(sound) }
+
+/** The horn as heard from the player. dx, dy = rider minus player in tiles; blocked = no clear line between them. */
+export function hornFrom(dx: number, dy: number, blocked: boolean): void {
+  const far = Math.hypot(dx, dy)
+  if (!Number.isFinite(far)) return play('horn')
+  // The steps at 5 and 12 tiles match the caption: very close, nearby, far off
+  const [vol, dull] = far < 5 ? [0.5 - far * 0.008, 5000] : far <= 12 ? [0.17 - (far - 5) * 0.004, 1500]
+    : [Math.max(0.05, 0.07 - (far - 12) * 0.0015), 850]
+  queue('horn', (r, t) => {
+    const pan = side(dx, dy)
+    meep(r, t, { vol, dull: blocked ? Math.max(550, dull * 0.4) : dull, late: 0.1 + Math.min(far, 30) * 0.008,
+      slap: vol * Math.min(0.6, 0.01 + far * 0.025), out: panner(r, pan) ?? r.bus, back: panner(r, pan / 2) ?? r.bus })
+  })
+}
+
+// Exhaust hiss and a low reed, both chopped 27 times a second by the same slow saw
+function kick(r: Rig): Putter {
+  const { ctx } = r, chop = ctx.createOscillator(), reed = ctx.createOscillator(), hiss = ctx.createBufferSource()
+  const band = ctx.createBiquadFilter(), body = ctx.createGain(), puff = ctx.createGain()
+  const wall = ctx.createBiquadFilter(), level = ctx.createGain(), pan = panner(r, 0)
+  chop.type = reed.type = 'sawtooth'
+  chop.frequency.value = 27
+  reed.frequency.value = 81
+  body.gain.value = 0.3
+  hiss.buffer = r.hiss
+  hiss.loop = true
+  band.type = 'bandpass'
+  band.frequency.value = 750
+  band.Q.value = 0.8
+  wall.type = 'lowpass'
+  level.gain.value = 0
+  chop.connect(puff.gain)
+  reed.connect(body).connect(puff)
+  hiss.connect(band).connect(puff)
+  puff.connect(wall).connect(level).connect(pan ?? r.bus)
+  const engine = [chop, reed, hiss], end = pan ?? level
+  const made: Putter = { level: level.gain, dull: wall.frequency, pan: pan?.pan, end, engine, until: Infinity, leaving: false }
+  hiss.onended = () => { end.disconnect(); if (putter === made) putter = null }
+  for (const e of engine) e.start()
+  return made
+}
+
+// Fades from `at` and books the end of every source, so silence never needs a timer
+function leave(p: Putter, at: number) {
+  p.level.setTargetAtTime(0, at, 0.05)
+  p.until = at + 0.35
+  for (const e of p.engine) e.stop(p.until)
+}
+
+/** The scooter as heard from the player. Call every frame while it drives, then null. Fades out by itself if the calls stop. */
+export function scooter(state: { dx: number; dy: number; blocked: boolean } | null): void {
+  try {
+    const far = state ? Math.hypot(state.dx, state.dy) : NaN
+    if (!state || !Number.isFinite(far) || muted || hidden()) {
+      if (!rig || !putter || putter.leaving) return
+      const now = rig.ctx.currentTime
+      putter.leaving = true
+      putter.level.cancelScheduledValues(now)
+      leave(putter, now)
+      return
+    }
+    if (!rig && typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive) wake()
+    if (!rig || rig.ctx.state !== 'running') return
+    const now = rig.ctx.currentTime, pan = side(state.dx, state.dy), near = 1 / (1 + (far / 7) ** 1.3)
+    const dull = (350 + 3200 * near) * (state.blocked ? 0.6 : 1)
+    if (putter && putter.until <= now) putter = null
+    if (!putter) {
+      putter = kick(rig)
+      putter.dull.value = dull
+      if (putter.pan) putter.pan.value = pan
+    }
+    const p = putter
+    p.leaving = false
+    p.level.cancelScheduledValues(now)
+    p.level.setTargetAtTime(PUTTER * near * (state.blocked ? 0.75 : 1), now, 0.08)
+    p.dull.setTargetAtTime(dull, now, 0.1)
+    p.pan?.setTargetAtTime(pan, now, 0.12)
+    leave(p, now + 0.25)
+  } catch { /* The caption and ripple still show the way */ }
+}
+
 export function mute(value: boolean): void {
   muted = value
-  if (value) waiting = []
+  if (value) { waiting = []; scooter(null) }
   if (!rig) return
   try {
     const { gain } = rig.master, now = rig.ctx.currentTime
@@ -173,6 +276,6 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   for (const type of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(type, wake, { capture: true, passive: true })
   document.addEventListener('visibilitychange', () => {
     if (!hidden()) { if (rig) wake() }
-    else { waiting = []; rig?.ctx.suspend().catch(() => {}) }
+    else { waiting = []; putter?.end.disconnect(); putter = null; rig?.ctx.suspend().catch(() => {}) }
   })
 }
