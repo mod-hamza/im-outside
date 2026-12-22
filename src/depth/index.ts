@@ -146,12 +146,16 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       object.scale.y=1-(1-min)*fold
     }
     for (const {site,badge,material,steam} of town.signs) {
-      const sx = site.position.x-x, sz=site.position.z-z
-      const front = sx*dx+sz*dz, cross = Math.abs(sx*dz-sz*dx)
-      const hide = clamp((front+.4)*2)*clamp((1.23-cross)*4)
+      // A landmark fades when it stands in front of the customer, or of a rider in sight.
+      const cover = (px:number,pz:number) => {
+        const sx = site.position.x-px, sz = site.position.z-pz
+        return [clamp((sx*dx+sz*dz+.4)*2)*clamp((1.23-Math.abs(sx*dz-sz*dx))*4),sx*dx+sz*dz]
+      }
+      const [own,front] = cover(x,z), other = lean ? lean*cover(x+framing.x,z+framing.z)[0] : 0
+      const hide = Math.max(own,other)
       site.visible=!reveal
       material.uniforms.fade.value = 1-.84*hide
-      badge.visible=!reveal && (hide<.7 || front<.56)
+      badge.visible=!reveal && other<.5 && (own<.7 || front<.56)
       for (let i=0;i<steam.length;i++) {
         const {mesh,mist}=steam[i]
         const phase=((calm ? 0 : ms/1280)+i/3)%1
