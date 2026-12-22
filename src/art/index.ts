@@ -1,6 +1,7 @@
 import type { District, Facing, Point, Run, View } from '../shared'
 import { customer, flying, pin, rider } from './actors'
 import { brush, cream, ink } from './pixels'
+import { spin } from './landmarks'
 import { lip, paintStreet, T, type Street } from './street'
 
 const middle = (p:Point):Point => ({x:Math.round(p.x*T+T/2),y:Math.round(p.y*T+T/2+4)})
@@ -116,6 +117,16 @@ export function createView(canvas:HTMLCanvasElement):View {
       const x = Math.max(0,cam.x), y = Math.max(0,cam.y), cw = Math.min(w,street.width-x), ch = Math.min(h,street.height-y)
       c.drawImage(street.ground,x,y,cw,ch,x,y,cw,ch)
       const seen = (p:Point) => p.x>cam.x-40 && p.x<cam.x+w+10 && p.y>cam.y-30 && p.y<cam.y+h+40
+      for (const sign of street.signs) if (seen(sign)) spin(b,sign,still ? 0 : ms)
+      for (const [i,p] of street.bulbs.entries()) if (seen(p)) {
+        const on = still || (Math.floor(ms/420)+i)%5>0
+        if (on) box(p.x-1,p.y-1,5,6,p.color+'44')
+        box(p.x,p.y,3,4,on ? p.color : '#8a5a78')
+      }
+      for (const [i,p] of street.signals.entries()) if (seen(p)) {
+        const go = !still && Math.floor(ms/900+i)%2
+        box(p.x-1,p.y-1,5,14,ink); box(p.x,p.y,3,3,go ? '#5a3550' : '#ff6b5e'); box(p.x,p.y+4,3,3,go ? '#69e2b1' : '#2f5560')
+      }
       for (const p of street.laundry) if (seen(p)) {
         box(p.x,p.y,27,1,cream)
         for (let i=0;i<4;i++) box(p.x+2+i*6,p.y+1,5,7+i%2*2+(still ? 0 : Math.round(Math.sin(ms/500+p.x+i))),['#ff9d9d','#fff2d8','#6cb8d9','#ffd35a'][i])

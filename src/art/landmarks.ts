@@ -136,13 +136,56 @@ function gate({box,text}:Brush,number:string,x:number,y:number) {
   box(x-9,y-30,19,16,cream); text(number,x,y-28,ink,2)
 }
 
+/** A station door. The icon hangs under its canopy, so both entrances match except for that sign. */
+function entrance(b:Brush,label:string,x:number,y:number) {
+  const {box} = b
+  box(x-34,y-46,69,46,ink); box(x-33,y-45,67,44,'#6f86a8'); box(x-33,y-45,67,2,'#a9b7cf')
+  box(x-18,y-34,37,34,ink); box(x-17,y-33,35,32,'#33406b'); box(x-17,y-5,35,4,'#ffcf73')
+  for (const i of [-31,22]) { box(x+i,y-30,10,24,ink); box(x+i+1,y-29,8,22,'#ffcf73'); box(x+i+4,y-29,2,22,'#6f86a8'); box(x+i+1,y-20,8,1,'#6f86a8') }
+  box(x-39,y-51,79,13,ink); box(x-38,y-50,77,11,'#d7dff0'); box(x-38,y-41,77,2,'#8fa3c7')
+  for (const i of [-36,33]) { box(x+i,y-38,3,38,ink); box(x+i+1,y-38,1,37,'#d7dff0') }
+  board(b,label,x,y-60)
+}
+
+type Spin = { x:number; y:number; icon:string }
+/** Repaints only the moving part of a sign. Frames are chunky on purpose. */
+export function spin({box,disc}:Brush,{x,y,icon}:Spin,ms:number) {
+  const dot = (cx:number,cy:number,angle:number,from:number,to:number,color:string,size=1) => {
+    for (let i=from;i<=to;i++) box(cx+Math.cos(angle)*i,cy+Math.sin(angle)*i,size,size,color)
+  }
+  if (icon==='bike') for (const i of [-10,10]) {
+    disc(x+i,y-7,5,steel)
+    for (let k=0;k<3;k++) dot(x+i,y-7,Math.floor(ms/110)*.35+k*Math.PI/3,-5,5,ink)
+  } else if (icon==='fan') {
+    disc(x,y-15,9,'#425078')
+    for (let k=0;k<3;k++) { const a = Math.floor(ms/80)*.5+k*Math.PI*2/3; disc(Math.round(x+Math.cos(a)*5),Math.round(y-15+Math.sin(a)*5),3,steel) }
+    disc(x,y-15,2,yellow)
+  } else if (icon==='clock') {
+    disc(x,y-14,7,cream); dot(x,y-14,Math.floor(ms/1000)*Math.PI/6-Math.PI/2,0,7,ink,2); dot(x,y-14,0,0,4,orange,2)
+  } else if (icon==='laundry') {
+    const a = Math.floor(ms/140)*.6
+    disc(x,y-10,6,'#6cb8d9')
+    for (const [k,color] of ['#8673c9',yellow,cream].entries()) box(x-1+Math.cos(a+k*2.1)*3,y-11+Math.sin(a+k*2.1)*3,4,3,color)
+  } else if (icon==='bell') {
+    const side = Math.floor(ms/260)%4
+    if (side%2) for (const i of [0,1]) box(x+(side===1 ? -13-i*3 : 13+i*3),y-19+i,1,8-i*2,cream)
+  }
+}
+export const moving = ['bike','fan','clock','laundry','bell']
+
+export type Painted = { steam?:{ x:number; y:number }; sign?:Spin }
 export type Place = { x:number; y:number; icon:string; label:string; tea:boolean; compact:boolean }
-/** Paints one landmark standing on (x, y). Returns where steam rises, if it has a kettle or grill. */
-export function landmark(b:Brush,{x,y,icon,label,tea,compact}:Place): { x:number; y:number } | null {
+/** Paints one landmark standing on (x, y) and reports its kettle steam and moving sign. */
+export function landmark(b:Brush,{x,y,icon,label,tea,compact}:Place):Painted {
   const draw = icons[icon==='tree' && /palm/i.test(label) ? 'palm' : icon], numbered = /\b(?:gate|exit|door)\s+(\w)\b/i.exec(label)
+  const hang = (at:number) => { draw?.(b,x,at); return moving.includes(icon) ? {x,y:at,icon} : undefined }
   if (compact || (!draw && !numbered)) {
-    b.box(x-2,y-10,4,10,ink); board(b,label,x,y-13); draw?.(b,x,y-13)
-    return icon==='cart' ? {x,y:y-33} : null
+    b.box(x-2,y-10,4,10,ink); board(b,label,x,y-13)
+    return {sign:hang(y-13),steam:icon==='cart' ? {x,y:y-33} : undefined}
+  }
+  if (/\bentrance\b/i.test(label)) {
+    entrance(b,label,x,y)
+    return {sign:hang(y-6)}
   }
   if (numbered) {
     gate(b,numbered[1],x-22,y)
@@ -151,14 +194,14 @@ export function landmark(b:Brush,{x,y,icon,label,tea,compact}:Place): { x:number
   const cart = /\bcart\b/i.test(label), market = icon==='cart' && !cart
   if (cart || ['tree','bus','bridge'].includes(icon)) {
     if (cart) icons.cart(b,x,y-12)
-    if (icon!=='cart') draw(b,x,y-(cart ? 42 : 12))
+    const sign = icon==='cart' ? undefined : hang(y-(cart ? 42 : 12))
     board(b,label,x,y-12)
     const number = icon==='bridge' && /\d/.exec(label)
     if (number) { b.box(x-10,y-58,21,22,ink); b.box(x-9,y-57,19,20,'#ffd35a'); b.text(number[0],x,y-53,ink,2) }
-    return cart ? {x:x-4,y:y-32} : null
+    return {sign,steam:cart ? {x:x-4,y:y-32} : undefined}
   }
   shop(b,x,y,{bread:'#e8a04c',cross:'#2f9a78',clock:'#8673c9',bike:'#4f8fd6',laundry:'#6cb8d9',news:'#5a6488'}[icon] ?? '#d9574a',tea)
-  if (!market) draw?.(b,x,y-(numbered ? 30 : 38))
+  const sign = market ? undefined : hang(y-(numbered ? 30 : 38))
   if (!numbered) board(b,label,x,y-39)
-  return tea ? {x:x-9,y:y-20} : null
+  return {sign,steam:tea ? {x:x-9,y:y-20} : undefined}
 }

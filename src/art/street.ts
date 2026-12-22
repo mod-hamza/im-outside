@@ -1,5 +1,5 @@
 import type { District, Order, Point } from '../shared'
-import { landmark } from './landmarks'
+import { landmark, type Painted } from './landmarks'
 import { brush, cream, ink, noise, type Brush } from './pixels'
 
 export const T = 16
@@ -9,8 +9,19 @@ const paints = [
   {wall:'#84b5a6',shade:'#5f8f8a',trim:'#f8dfb4',roof:'#a06f6c'}, {wall:'#b9a5da',shade:'#9180bd',trim:'#fff2d8',roof:'#5c6c8f'},
   {wall:'#edc06e',shade:'#c99350',trim:'#7c4a5c',roof:'#7a6391'}, {wall:'#dba0a4',shade:'#b57984',trim:'#fff2d8',roof:'#5f7a8c'}
 ]
+type Paint = typeof paints[number]
+type Theme = { paints:Paint[]; ground:string; roofs:string; style:'town'|'bazaar'|'station' }
+const town:Theme = {paints,ground:'#4a3f8c2b',roofs:'#3b2f7a1c',style:'town'}
+const themes:Record<string,Theme> = {
+  bazaar:{ground:'#4a165a52',roofs:'#3a125a3a',style:'bazaar',paints:[
+    {wall:'#e0787a',shade:'#b0556c',trim:'#ffd08a',roof:'#8a4668'}, {wall:'#f0a860',shade:'#c47a4c',trim:'#7c3a5c',roof:'#73406f'},
+    {wall:'#b58ad0',shade:'#8a62ab',trim:'#ffd08a',roof:'#563a74'}, {wall:'#d9788f',shade:'#a9537a',trim:'#fff2d8',roof:'#6a3a6c'}]},
+  platform:{ground:'#1c4a8a40',roofs:'#17386f30',style:'station',paints:[
+    {wall:'#a9b7cf',shade:'#7f90b0',trim:'#fff2d8',roof:'#4f6688'}, {wall:'#c9d2dd',shade:'#98a6bf',trim:'#4a6a94',roof:'#5b7392'},
+    {wall:'#8fb0b8',shade:'#688a99',trim:'#e6edf5',roof:'#47607f'}, {wall:'#d9c8b0',shade:'#ab9a94',trim:'#4a6a94',roof:'#5a6684'}]}
+}
 type Lot = { x:number; y:number; w:number; h:number }
-export type Street = { ground:HTMLCanvasElement; over:HTMLCanvasElement; steam:Point[]; laundry:Point[]; birds:Point[]; pin:Point; width:number; height:number }
+export type Street = { ground:HTMLCanvasElement; over:HTMLCanvasElement; steam:Point[]; laundry:Point[]; birds:Point[]; signs:NonNullable<Painted['sign']>[]; bulbs:(Point & { color:string })[]; signals:Point[]; pin:Point; width:number; height:number }
 
 /** Splits building cells into house-sized lots so a plain grid still reads as a neighbourhood. */
 export function lots(grid:string[]):Lot[] {
@@ -38,8 +49,20 @@ export function lots(grid:string[]):Lot[] {
   })
 }
 
-function paving({box}:Brush,x:number,y:number) {
+function paving({box}:Brush,x:number,y:number,style:Theme['style']) {
   const px = x*T, py = y*T
+  if (style==='station') {
+    box(px,py,T,T,'#8d93ab')
+    for (let j=0;j<2;j++) { const n = noise(x,y*2+j,2); box(px+(j ? 8 : 0),py+j*8,j ? 7 : 15,7,n>.7 ? '#b9bdcc' : '#a9aec2'); if (j) box(px,py+8,7,7,n>.4 ? '#a2a7bd' : '#b3b7c8') }
+    return
+  }
+  if (style==='bazaar') {
+    box(px,py,T,T,'#a06a80')
+    for (let j=0;j<2;j++) for (let i=0;i<2;i++) box(px+i*8,py+j*8,7,7,(i+j)%2 ? '#c08a90' : '#b47c8a')
+    if ((x+y)%2) { box(px+6,py+7,3,1,'#f0b87a'); box(px+7,py+6,1,3,'#f0b87a') }
+    if (noise(x,y,9)>.93) { box(px+4,py+3,2,1,'#ffd35a'); box(px+11,py+12,2,1,'#69e2b1') }
+    return
+  }
   box(px,py,T,T,'#8f7a94')
   for (let j=0;j<2;j++) for (let i=-1;i<2;i++) {
     const n = noise(x*2+i,y*2+j,2), left = Math.max(0,i*8+j*4), right = Math.min(T,i*8+j*4+7)
@@ -80,8 +103,8 @@ function pane({box}:Brush,x:number,y:number,seed:number,trim:string) {
   box(x-2,y+10,12,1,ink)
 }
 
-function house(b:Brush,{x,y,w,h}:Lot,icons:Set<string>,laundry:Point[]) {
-  const {box,disc} = b, seed = noise(x,y,11), paint = paints[Math.floor(noise(x,y,12)*paints.length)]
+function house(b:Brush,{x,y,w,h}:Lot,icons:Set<string>,laundry:Point[],theme:Theme,onStreet:boolean) {
+  const {box,disc} = b, seed = noise(x,y,11), paint = theme.paints[Math.floor(noise(x,y,12)*theme.paints.length)]
   const px = x*T, py = y*T, W = w*T, H = h*T, front = h<2 ? 9 : h<4 ? T : T*2, top = H-front
   box(px,py,W,H,ink); box(px+1,py+1,W-2,top,paint.trim); box(px+3,py+4,W-6,top-5,paint.roof)
   const style = noise(x,y,13), dark = '#17203926', light = '#fff2d81c'
@@ -97,7 +120,7 @@ function house(b:Brush,{x,y,w,h}:Lot,icons:Set<string>,laundry:Point[]) {
     else { box(at,hut+7,24,6,'#74445a'); for (let i=0;i<6;i++) { disc(at+2+i*4,hut+5-i%2,2,i%3 ? '#4faf7c' : '#78c989'); if (i%2) box(at+2+i*4,hut+3,2,2,'#ff9d9d') } }
     const spare = px+8+Math.floor(noise(x,y,16)*(W-34)), low = py+top-22
     if (style<.33) { box(spare,low+4,16,10,ink); box(spare+1,low+5,14,8,'#4faf7c'); for (let i=0;i<4;i++) box(spare+2+i*4,low+6+i%2*3,2,2,i%2 ? '#ff9d9d' : '#ffd35a') }
-    else if (style<.66) { box(spare,low+2,18,12,ink); box(spare+1,low+3,16,10,'#e79a80'); for (let i=0;i<4;i++) box(spare+3+i*4,low+3,2,10,cream); box(spare+4,low+5,10,5,'#c0746c') }
+    else if (style<.66 && theme.style!=='bazaar') { box(spare,low+2,18,12,ink); box(spare+1,low+3,16,10,'#e79a80'); for (let i=0;i<4;i++) box(spare+3+i*4,low+3,2,10,cream); box(spare+4,low+5,10,5,'#c0746c') }
     else { box(spare,low+3,13,4,ink); box(spare+1,low+4,11,2,'#e79a80'); box(spare,low+10,13,4,ink); box(spare+1,low+11,11,2,'#e79a80') }
     if (!icons.has('laundry') && seed>.3 && (spare+18<px+W-31)) laundry.push({x:px+W-31,y:py+top-19})
     box(px+W-14,py+9,9,6,ink); box(px+W-13,py+10,7,4,'#a9b7cf'); for (let i=0;i<3;i++) box(px+W-12+i*2,py+11,1,2,'#5a6488')
@@ -109,6 +132,20 @@ function house(b:Brush,{x,y,w,h}:Lot,icons:Set<string>,laundry:Point[]) {
   if (h<2) return
   for (let i=0;i<w;i++) for (let j=0;j<front/T;j++) {
     const n = noise(x+i,y+j,14), wx = px+i*T+4, wy = fy+j*T+5
+    if (theme.style==='bazaar' && onStreet && j===front/T-1) {
+      // Plain cloth over lit counters. Only real clues get striped awnings.
+      const cloth = ['#c8455b','#8a5cc0','#2f8a72','#d98a3c'][Math.floor(noise(x,y,17)*4)]
+      box(px+i*T,wy-3,T,14,ink); box(px+i*T,wy+2,T,5,'#ffb95e'); box(px+i*T,wy+7,T,4,'#7a4056')
+      for (let k=0;k<3;k++) box(px+i*T+2+k*5,wy+4,3,3,['#ff9d9d','#fff2d8','#69e2b1','#8673c9'][Math.floor(noise(px+i*3+k,y)*4)])
+      box(px+i*T,wy-4,T,5,cloth); box(px+i*T,wy-4,T,1,'#fff2d866'); for (let k=0;k<4;k++) box(px+i*T+k*4,wy+1,3,1,cloth)
+      continue
+    }
+    if (theme.style==='station' && !(j===front/T-1 && i===Math.floor(seed*w))) {
+      const lit = noise(x+i,y+j,15)>.35
+      box(wx-1,wy-2,10,13,ink); box(wx,wy,8,10,lit ? '#ffdf9a' : '#3a4a78'); box(wx+1,wy-1,6,1,lit ? '#ffdf9a' : '#3a4a78')
+      box(wx+4,wy-1,1,11,paint.trim); box(wx,wy+4,8,1,paint.trim); box(wx-2,wy+10,12,1,paint.trim)
+      continue
+    }
     if (j===front/T-1 && i===Math.floor(seed*w)) {
       box(wx-2,wy-2,12,12,ink); box(wx-1,wy-1,10,11,'#257060'); box(wx,wy,3,4,'#ffcf73'); box(wx+5,wy,3,4,'#ffcf73'); box(wx+7,wy+6,1,1,cream)
     } else if (n>.14) {
@@ -171,6 +208,18 @@ function railway({box,disc}:Brush,x:number,y:number,w:number,h:number) {
   }
 }
 
+/** The one way over the tracks: a planked deck with orange rails and steps at both ends. */
+function footbridge({box}:Brush,x:number,y:number,w:number,h:number) {
+  const px = x*T, py = y*T, W = w*T, H = h*T
+  box(px,py-6,W,H+12,ink); box(px+1,py-5,W-2,H+10,'#c99a72')
+  for (let i=0;i<H+10;i+=4) { box(px+1,py-5+i,W-2,1,'#8a5f58'); box(px+1,py-4+i,W-2,1,'#e6bd8e') }
+  for (const j of [py-5,py+H-2]) for (let i=0;i<3;i++) box(px+1,j+i*3,W-2,1,cream)
+  for (const i of [-3,W]) {
+    box(px+i,py-10,3,H+18,ink); box(px+i+1,py-9,1,H+16,'#ff7847')
+    for (let j=0;j<H;j+=12) { box(px+i-1,py+j,5,4,ink); box(px+i,py+j+1,3,2,'#ffd35a') }
+  }
+}
+
 function lamp({box,disc}:Brush,x:number,y:number) {
   for (const [r,a] of [[30,'12'],[22,'16'],[13,'1c']] as const) disc(x,y+10,r,'#ffd35a'+a)
   box(x-1,y-24,2,26,ink); box(x-2,y,4,2,ink); box(x-4,y-28,8,5,ink); box(x-3,y-26,6,3,'#ffe48e')
@@ -181,12 +230,12 @@ export function paintStreet(order:Order):Street {
   const map:District = order.map, {grid} = map, width = grid[0].length*T, height = grid.length*T
   const make = () => Object.assign(document.createElement('canvas'),{width,height})
   const ground = make(), over = make(), b = brush(ground.getContext('2d')!), o = brush(over.getContext('2d')!)
-  const mood = {bazaar:['#7a2f6e30','#4a1f6a26'],platform:['#1f4f8c38','#1f3f7c26']}[map.id] ?? ['#4a3f8c2b','#3b2f7a1c']
-  const steam:Point[] = [], laundry:Point[] = [], birds:Point[] = [], icons = new Set(map.signs.map(s => s.icon))
+  const theme = themes[map.id] ?? town
+  const steam:Point[] = [], laundry:Point[] = [], birds:Point[] = [], signs:Street['signs'] = [], bulbs:Street['bulbs'] = [], signals:Point[] = [], icons = new Set(map.signs.map(s => s.icon))
   const cell = (x:number,y:number) => grid[y]?.[x] ?? 'X', solid = (x:number,y:number) => 'X#'.includes(cell(x,y))
   grid.forEach((row,y) => [...row].forEach((tile,x) => {
     if (tile==='=') asphalt(b,grid,x,y)
-    else if (tile!=='X') paving(b,x,y)
+    else if (tile!=='X') paving(b,x,y,theme.style)
   }))
   // Zebra crossings mark each kerb where the rider can stop.
   for (const stop of map.stops) if (cell(stop.at.x,stop.at.y)==='=') {
@@ -199,15 +248,24 @@ export function paintStreet(order:Order):Street {
     if (solid(x-1,y)) b.box(x*T,y*T,3,T,'#2b235044')
     if (tile==='.' && noise(x,y,50)>.975) birds.push({x:x*T+4,y:y*T+10})
   }))
-  b.c.fillStyle = mood[0]; b.c.fillRect(0,0,width,height)
-  for (const lot of lots(grid).sort((a,z) => a.y-z.y)) house(b,lot,icons,laundry)
-  b.c.fillStyle = mood[1]; b.c.fillRect(0,0,width,height)
+  b.c.fillStyle = theme.ground; b.c.fillRect(0,0,width,height)
+  for (const lot of lots(grid).sort((a,z) => a.y-z.y)) house(b,lot,icons,laundry,theme,[0,1,2].some(i => !solid(lot.x+i,lot.y+lot.h)))
+  b.c.fillStyle = theme.roofs; b.c.fillRect(0,0,width,height)
   const run = (x:number,y:number,dx:number,dy:number,tile='X') => { let n = 0; while (grid[y+dy*n]?.[x+dx*n]===tile) n++; return n }
   const wide = (x:number,y:number) => cell(x,y)==='#' && run(x,y,0,-1,'#')+run(x,y,0,1,'#')-1>=4 && run(x,y,-1,0,'#')+run(x,y,1,0,'#')-1>=4
   grid.forEach((row,y) => [...row].forEach((tile,x) => {
     if (tile==='#' && wide(x,y) && !wide(x-1,y) && !wide(x,y-1)) railway(b,x,y,run(x,y,1,0,'#'),run(x,y,0,1,'#'))
   }))
   grid.forEach((row,y) => [...row].forEach((tile,x) => { if (tile==='#' && (!wide(x,y) || !wide(x,y-1) || !wide(x,y+1))) wall(b,o,grid,x,y) }))
+  grid.forEach((row,y) => [...row].forEach((tile,x) => {
+    if (tile!=='.') return
+    // Yellow platform edge along the tracks, and a deck wherever the path cuts through them.
+    const gap = (i:number,j:number) => cell(i,j)==='.' && (() => { let n = 1; while (cell(i+n,j)==='.' && n<5) n++; return wide(i-1,j) && wide(i+n,j) ? n : 0 })()
+    const w = gap(x,y)
+    if (w && !gap(x,y-1)) { let h = 1; while (gap(x,y+h)) h++; footbridge(b,x,y,w,h); signals.push({x:x*T-12,y:y*T+20},{x:(x+w)*T+9,y:(y+h)*T-28}) }
+    if (wide(x,y+1)) for (let i=1;i<T;i+=4) b.box(x*T+i,y*T+4,3,3,'#ffd35a')
+    if (wide(x,y-1)) for (let i=1;i<T;i+=4) b.box(x*T+i,y*T+9,3,3,'#ffd35a')
+  }))
   const placed = [...map.signs].sort((a,z) => a.y-z.y).map(sign => {
     const near = map.stops.reduce((a,s) => Math.abs(s.at.x-sign.x)+Math.abs(s.at.y-sign.y) < Math.abs(a.at.x-sign.x)+Math.abs(a.at.y-sign.y) ? s : a)
     // Hang signs on the facade above, then the block below, then either side.
@@ -222,27 +280,31 @@ export function paintStreet(order:Order):Street {
     if (tile==='.' && cell(x,y-1)==='X' && x%8===3 && placed.every(p => Math.abs(p.x-x)>3)) lamps.add(`${x},${y}`)
   }))
   for (const key of lamps) { const [x,y] = key.split(',').map(Number); lamp(b,x*T+8,y*T+2) }
-  if (map.id==='bazaar') grid.forEach((row,y) => [...row].forEach((tile,x) => {
-    if (tile!=='.' || cell(x,y-1)!=='X') return
-    b.box(x*T,y*T-17,T,1,ink)
-    for (let i=0;i<2;i++) { const color = ['#ffd35a','#ff9d9d','#69e2b1'][(x*2+i)%3]; b.disc(x*T+4+i*8,y*T-14,3,color+'33'); b.box(x*T+3+i*8,y*T-16,3,4,color) }
+  if (theme.style==='bazaar') grid.forEach((row,y) => [...row].forEach((tile,x) => {
+    if (tile==='X' || cell(x,y-1)!=='X') return
+    for (const [h,a] of [[14,'14'],[9,'18'],[4,'22']] as const) b.box(x*T,y*T,T,h,'#ffb95e'+a)
+    if (placed.some(p => Math.abs(p.x-x)<4 && Math.abs(p.base-y*T)<24)) return
+    b.box(x*T,y*T-19,T,1,ink)
+    for (let i=0;i<2;i++) bulbs.push({x:x*T+3+i*8,y:y*T-18+(x+i)%2,color:['#ffd35a','#ff9d9d','#69e2b1'][(x*2+i)%3]})
   }))
+  const [court,slab,gap] = {town:['#6d5f86','#76678f','#5b4f78'],bazaar:['#6b4170','#77497a','#543260'],station:['#587196','#627ca2','#486086']}[theme.style]
   for (const {sign,x,base,compact,tea,below,top} of placed) {
     // A gate south of the path sits in its own railed court, so it does not look like a rooftop.
     if (below) {
       const left = x*T-36, wide = 88
-      b.box(left,top,wide,base-top+4,ink); b.box(left+1,top,wide-2,base-top+3,'#5b4f78')
-      for (let j=0;j<base-top+2;j+=8) for (let i=0;i<wide-2;i+=8) b.box(left+1+i,top+j,Math.min(7,wide-2-i),Math.min(7,base-top+2-j),noise(i,j,x)>.5 ? '#76678f' : '#6d5f86')
+      b.box(left,top,wide,base-top+4,ink); b.box(left+1,top,wide-2,base-top+3,gap)
+      for (let j=0;j<base-top+2;j+=8) for (let i=0;i<wide-2;i+=8) b.box(left+1+i,top+j,Math.min(7,wide-2-i),Math.min(7,base-top+2-j),noise(i,j,x)>.5 ? slab : court)
       for (const i of [3,wide-15]) { b.box(left+i,base-12,12,12,ink); b.box(left+i+1,base-6,10,5,'#b55a55'); b.disc(left+i+6,base-11,5,'#2f7d62'); b.disc(left+i+5,base-13,3,'#4faf7c') }
       for (let i=0;i<wide;i+=4) b.box(left+i,top,2,7,ink)
       b.box(left,top+1,wide,2,'#4fb796'); b.box(left,top+7,wide,1,'#2b235066')
     }
-    const puff = landmark(b,{x:x*T+8,y:base,icon:sign.icon,label:sign.label,tea,compact})
+    const {steam:puff,sign:turning} = landmark(b,{x:x*T+8,y:base,icon:sign.icon,label:sign.label,tea,compact})
     if (puff) steam.push(puff)
+    if (turning) signs.push(turning)
   }
   // Nothing decorative may cover a clue, so laundry and the pin make room for signs.
   const clear = (p:Point) => placed.every(l => Math.abs(l.x*T+8-p.x-13)>50 || p.y<l.base-84 || p.y>l.base)
   const crowded = placed.some(l => Math.abs(l.x-map.pin.x)<2 && Math.abs(l.base/T-map.pin.y)<4 && wide(map.pin.x,map.pin.y))
   const pin = {x:map.pin.x-(crowded ? 3 : 0),y:map.pin.y}
-  return {ground,over,steam,laundry:laundry.filter(clear),birds,pin,width,height}
+  return {ground,over,steam,laundry:laundry.filter(clear),birds,signs,bulbs,signals,pin,width,height}
 }
