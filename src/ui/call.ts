@@ -1,5 +1,7 @@
 import { interpret, mock, relativeTurn } from '../radio'
 import { capture } from '../voice'
+import { badge } from './badge'
+import { icon } from './pixels'
 import { mute } from '../audio'
 import type { Decision, Run, Slot } from '../shared'
 
@@ -25,16 +27,23 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
   const cap = s.mode==='daily' ? 1 : 2
   const turns = stop.edges.map((edge,i)=>{
     const dir = relativeTurn(edge,s.facing)
-    const label = {left:'Your left',right:'Your right',straight:'Straight',back:'Turn back'}[dir]
-    return `<button data-turn="${i}">${label} · ${edge.sign}</button>`
+    const arrow={left:'↰',right:'↱',straight:'↑',back:'↶'}[dir]
+    return `<button data-turn="${i}" aria-label="Rider’s ${dir} toward ${edge.sign}">
+      <strong><b aria-hidden="true">${arrow}</b> ${dir}</strong><span>${edge.sign}</span></button>`
   })
+  const tools={above:'up',beside:'search',across:'map',sound:'sound',facing:'turn'}
   panel.innerHTML = `
-    <small>Clock paused · 2 s per successful call</small>
+    <small>Paused · −2 s per call</small>
+    <div class="turns">${turns.join('')}</div>
+    <div class="pair"><button id="photo" class="mint">${icon('camera')} Photo</button><button id="stay">${icon('pause')} Stay</button></div>
+    <div class="quick">${Object.entries(questions).map(([key,label])=>`<button data-ask="${key}">${icon(tools[key as Slot])}${label}</button>`).join('')}<button id="beep">${icon('horn')}Honk</button></div>
     <form><input type="text" autocomplete="off" maxlength="140" aria-label="Message to rider" placeholder="Try “turn right”"><button class="gold">Send</button></form>
     <div class="line"><button id="mic">Voice</button><span id="notice" role="status"></span></div>
-    <div class="disclosure"></div>
-    <div class="turns">${turns.join('')}<div class="pair"><button id="stay">Stay</button><button id="photo" class="mint">Send photo</button></div></div>
-    <div class="quick">${Object.entries(questions).map(([key,label])=>`<button data-ask="${key}">${label}</button>`).join('')}<button id="beep">Honk</button></div>`
+    <div class="disclosure"></div>`
+  panel.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach(b=>{
+    const dest=stop.edges[Number(b.dataset.turn)].to
+    b.prepend(badge(s.order.map,dest))
+  })
   const form=panel.querySelector('form')!
   const input=form.querySelector('input')!
   const mic=panel.querySelector<HTMLButtonElement>('#mic')!
@@ -69,7 +78,7 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
       notice.textContent='Tap Voice to record. Review before sending.'
     } else {
       mic.disabled=true
-      notice.textContent=link.attempts>=cap?'Online limit reached. Use quick calls.':'Local radio · Type a short command or tap below.'
+      notice.textContent=link.attempts>=cap?'Online limit reached. Use quick calls.':'Local radio · Text & taps'
     }
   }
   enable()
@@ -152,7 +161,7 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
   panel.querySelector<HTMLButtonElement>('#stay')!.onclick=()=>choose({action:'hold'})
   panel.querySelector<HTMLButtonElement>('#beep')!.onclick=()=>choose({action:'honk'})
   if (focus==='text') input.focus()
-  else panel.querySelector<HTMLButtonElement>(focus==='guide'?'[data-turn]':'[data-ask]')!.focus()
+  else panel.querySelector<HTMLButtonElement>(focus==='guide'?'[data-turn]':'#photo')!.focus()
   return {
     close(){closed=true;cancel()},
     toggle(){if(!mic.disabled)mic.click();else problem()}
