@@ -14,6 +14,7 @@ import { streets } from './progress/streets'
 import { generatedOrders } from './world/generated'
 import { orders } from './world/orders'
 import { createProgress, dailyOrder, quickOrder } from './progress'
+import { showRating } from './ui/results'
 import { openRadio, questionIcons, questions, type Link } from './ui/call'
 import { badge } from './ui/badge'
 import { icon, logo } from './ui/pixels'
@@ -473,15 +474,11 @@ function finish(){
     const {next}=streets(progress)
     text('next',next && next.order!==s.order?'Street '+next.number:'Side streets')
   }
-  text('outcome',won?'Delivered hot!':'Food got cold')
-  const stamps=score.stamps+' of 3 stamps'
-  text('stars','★'.repeat(score.stamps)+'☆'.repeat(3-score.stamps))
-  text('stamps',stamps)
-  text('score',' · '+elapsed+' · '+callCount(s.calls))
+  const {stamps,feedback}=showRating(s,score,elapsed)
   text('stats',Number(apart.toFixed(1))+' tiles apart · '+walk+' to walk · You walked '+s.walked.toFixed(1))
   text('best',best?(improved?'New best':'Best')+' · '+(best.tenths/10).toFixed(1)+' s · '+(best.live?'Live':'Local'):'Closest gap · '+nearest.toFixed(1)+' tiles')
   text('advice',unlock?'Unlocked '+unlock.name+'! Pick it in Levels. '+score.missing.join(' '):score.missing.join(' ') || 'Perfect delivery!')
-  announce(`${won?'Delivered hot!':'Food got cold.'} ${stamps}, ${(score.tenths/10).toFixed(1)} seconds, ${callCount(s.calls)}. ${el('advice').textContent}`)
+  announce(`${won?'Delivered hot!':'Food got cold.'} ${stamps}, ${(score.tenths/10).toFixed(1)} seconds, ${callCount(s.calls)}. ${feedback} ${el('advice').textContent}`)
   shareText=`I'm Outside · ${day || (street?'Street '+street+' · ':'')+s.order.map.name} · ${won?'Delivered':'Cold'} · ${elapsed} · ${score.stamps}/3 stamps`
   button('retry').focus({preventScroll:true})
 }

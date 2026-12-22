@@ -1,3 +1,4 @@
+import { backtracks } from './backtracks'
 import type { Engine, Mode, Order, Point, Run, Stop } from '../shared'
 import { clear, explore, gap, heading, key, open, route, tileOf, toward } from './grid'
 
@@ -31,7 +32,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
     order,mode,player:{...order.spawn},rider:{...first.at},facing:first.facing,stop:first.id,
     target:null,revision:0,phase:'ready',remaining:mode==='quick'?45:40,walked:0,visible:false,
     trail:[{...order.spawn}],scooterTrail:[{...first.at}],
-    shortest:route(grid,order.spawn,first.pickup) ?? [],calls:0,horns:0,cooldown:0,wrongChecks:0
+    shortest:route(grid,order.spawn,first.pickup) ?? [],calls:0,horns:0,cooldown:0,wrongChecks:0,wrongTurns:0
   }
   const known = new Set<string>()
   const checked = new Set<string>()
@@ -40,6 +41,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
   let ride:Point[] = []
   let overlap = 0
   let seenFrom = tileOf(state.player)
+  const turns = backtracks(seenFrom)
   explore(grid,seenFrom,EXPLORE,known)
   look()
 
@@ -142,6 +144,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
     mark(state.trail,state.player,0.25)
     const t = tileOf(state.player)
     if (t.x !== seenFrom.x || t.y !== seenFrom.y) {
+      if (turns.step(t)) state.wrongTurns++
       seenFrom = t
       explore(grid,t,EXPLORE,known)
       if (wish && known.has(key(wish.x,wish.y))) go(wish)
@@ -194,6 +197,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
       if (!edge || !find(to) || !edge.path.length) return false
       ride = edge.path.map(p => ({...p}))
       state.target = to
+      turns.redirect(seenFrom)
       state.revision++
       state.phase = 'playing'
       overlap = 0
