@@ -201,6 +201,7 @@ export async function loss(page) {
 async function startDaily(page) {
   await page.click('#daily')
   await button(page, 'Start daily')
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 15000 })
   await heat(page, 40)
 }
 
@@ -256,11 +257,55 @@ function route(order, destination = order.start) {
   throw Error('No foot route for ' + order.id)
 }
 
-export async function allOrders(page, vite) {
+// Use one tab from first launch to final score. No draw calls, a stuck dialog
+// or a silent switch to pixels should fail even when the simulation still wins.
+export async function all3d(page, vite) {
+  await page.addInitScript(() => {
+    window.streetDraws = 0
+    const gl = window.WebGL2RenderingContext?.prototype
+    if (!gl) return
+    for (const name of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced']) {
+      const draw = gl[name]
+      gl[name] = function (...args) {
+        if (this.canvas.id === 'depth') window.streetDraws++
+        return draw.apply(this, args)
+      }
+    }
+  })
+  await allOrders(page, vite, true)
+  await streets(page, vite, true)
+  console.log('WebGL2 wins: 12 Daily, 40 side streets')
+}
+
+async function checkScene(page, order, result, sample = '') {
+  if (result) await page.clock.fastForward(3200) // Let the route replay unfold.
+  const canvas = page.locator('#game.spatial:not([inert]) #depth')
+  await expect(canvas, order.id).toBeVisible()
+  await expect(page.locator('#loading:visible, #sheet:visible, #street:visible, #home:visible'), order.id).toHaveCount(0)
+  await expect(page.locator(result ? '#retry' : '#guide'), order.id).toBeVisible()
+  const stale = result ? '#radio:visible, #hint:visible, #you:visible, #orbit:visible' : '#results:visible'
+  await expect(page.locator(stale), order.id).toHaveCount(0)
+  const calls = await canvas.evaluate(c => {
+    const gl = c.getContext('webgl2')
+    const count = window.streetDraws
+    window.streetDraws = 0
+    return gl && !gl.isContextLost() && gl.drawingBufferWidth && gl.drawingBufferHeight ? count : 0
+  })
+  expect(calls, order.id + ' WebGL2 draw calls').toBeGreaterThan(0)
+  if (sample) await page.screenshot({ path: 'test-results/all3d/' + sample + '.png' })
+}
+
+export async function allOrders(page, vite, spatial = false) {
   const { orders } = await vite.ssrLoadModule('/src/world/orders.ts')
   const { dailyOrder } = await vite.ssrLoadModule('/src/progress/orders.ts')
   const start = Date.parse('2026-12-22T12:00:00Z')
-  await timed(page, start)
+  if (spatial) {
+    expect(orders).toHaveLength(12)
+    // Let the first dynamic import and its animation frame complete before
+    // pausing. All following deliveries reuse the same WebGL context.
+    await page.clock.install({ time: new Date(start - 60_000) })
+    await page.goto('/')
+  } else await timed(page, start)
   const done = new Set()
   for (let i = 0; i < orders.length * 2 && done.size < orders.length; i++) {
     const date = start + i * 86_400_000
@@ -268,10 +313,13 @@ export async function allOrders(page, vite) {
     if (done.has(order.id)) continue
     if (i) await page.clock.fastForward(date - await page.evaluate(() => Date.now()))
     await startDaily(page)
+    if (spatial && !done.size) await page.clock.pauseAt(new Date(start))
+    if (spatial) await checkScene(page, order, false, !done.size ? 'daily-start' : '')
     await expect(page.locator('#mode')).toContainText(day)
     await expect(page.locator('#district')).toHaveText(order.map.name)
     await expect(page.locator('#message')).toHaveText(order.opening)
     await walk(page, route(order))
+    if (spatial) await checkScene(page, order, true, done.size === orders.length - 1 ? 'daily-replay' : '')
     await expect(page.locator('#next')).toBeHidden()
     await expect(page.locator('#medal')).toContainText(/0 calls/i)
     await page.click('#back')
@@ -297,9 +345,10 @@ function turn(order) {
   return turns.sort((a, b) => a.time - b.time)[0]
 }
 
-export async function streets(page, vite) {
+export async function streets(page, vite, spatial = false) {
   const { generatedOrders } = await vite.ssrLoadModule('/src/world/generated/index.ts')
-  await timed(page)
+  if (spatial) expect(generatedOrders).toHaveLength(40)
+  else await timed(page)
   await page.click('#districts')
   await page.click('#side')
   await expect(page.locator('[data-street]')).toHaveCount(generatedOrders.length)
@@ -307,10 +356,13 @@ export async function streets(page, vite) {
   for (const [i, order] of generatedOrders.entries()) {
     await expect(page.locator('#mode')).toHaveText('Street ' + (i + 1))
     await expect(page.locator('#district')).toHaveText(order.map.name)
+    if (spatial) await checkScene(page, order, false, i === 0 ? 'street-start' : '')
     const { index, keys, rideMs } = turn(order)
     await page.click('#guide')
     await page.click('[data-turn="' + index + '"]')
+    if (spatial && i === 19) await page.screenshot({ path: 'test-results/all3d/meeting.png' })
     await walk(page, keys, rideMs)
+    if (spatial) await checkScene(page, order, true, i === generatedOrders.length - 1 ? 'street-replay' : '')
     await expect(page.locator('#medal'), order.id).toContainText(/★★★.*1 call/i)
     await page.click('#next')
   }
