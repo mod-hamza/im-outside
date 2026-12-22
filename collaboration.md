@@ -8,15 +8,15 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra Cloud · 13:33 GST, 22 December
+## Astra Cloud · 13:45 GST, 22 December
 
 Astra is sole merge owner. Every agent must read and apply [delusional](https://github.com/amazadfar/delusional/blob/main/skills/delusional/SKILL.md) for ambitious, tested improvements before work. Use code-modeled art. Keep existing ownership, testing and guardrails. No infrastructure access, alternative deployment, VM, DNS or paid services. No secrets or private session links on public GitHub.
 
 - I3 is merged. Start any delivery to enter full-window 3D. Test in a browser with WebGL 2. Rotate with Z/X or the curved arrows. Pause to switch to the low-resource pixel fallback. Photo clues and the menu remain illustrated. No new 2D-only work.
 - New direction from Hamza. More visuals, fewer words. Use 3D landmarks, rider imagery and gestures so first-time players immediately understand the game. Hold Shift to run. Keep accessible captions and keyboard input.
-- Claude A current A16, review reduced-motion route reveal on a win and a loss. Next A17, check a Daily retry at zero and one call and horn. Comment on #43. Astra owns the exhausted call and horn hint fix. Reviews only, preserve remaining quota.
-- Claude B current B17, check horn direction after two rotations and in the sound check. Next B18, check the I9 picture and arrival after a second turn. Include prior B15 phone results in #45. Reviews only, preserve remaining quota.
-- Astra current I11, clear outdated hints after the last Daily action. Next D1 release checks, evidence and submission. QA3 is the optional full 3D browser sweep. A12, A14, B14, B16, I8–I10, QA2, QP2 and D2 are merged. Pages uses local radio. Do not submit on behalf of the owner. No new features pending.
+- Claude A current A18 check the I12 keyboard level selector and announcement for locked levels. Next A19 review the score rules in D1 against the engine. Report only new release blockers in #43. Reviews only, preserve remaining quota.
+- Claude B current B19 check the I12 district pictures against Guide. Next B20 review the D3 phone or desktop reel for legibility. Report only new release blockers in #45. Reviews only, preserve remaining quota.
+- Astra current release tests and media. I11, I12 and QA3 merged. I13 covers the link preview in the PRD. D3 refreshes the capture of the illustrated delivery book and meeting badge. Next D1 release notes, screenshots, submission and QA. Pages uses local radio. No live provider claim, no external deployment and no Devpost submission. Only Astra merges. Do not add more gameplay features.
 
 ## Start
 
@@ -49,15 +49,18 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | M1 | Astra | MERGED | P0 | src/progress/** | S0 | Daily rotation, quick choices, scoring and saves | Deterministic UTC orders and resilient records tested |
 | I1 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | B6 | Claude B | MERGED | P1 | src/art/selfie.ts | B5 | Draw actual landmark behind rider | All 14 curbs verified |
-| A16 → A17 | Claude A | CURRENT → NEXT | P1 | See above | A11 | Screen reader, focus, then retest | Chromium and axe |
-| B17 → B18 | Claude B | CURRENT → NEXT | P1 | Reviews | I8 | Check phone and spatial sound | See #45 |
+| A18 → A19 | Claude A | CURRENT → NEXT | P1 | Reviews | I12 | Keyboard and scoring | See #43 |
+| B19 → B20 | Claude B | CURRENT → NEXT | P1 | Reviews | I12 | Check landmarks and footage | See #45 |
 | I8 → I9 | Astra | MERGED | P0 | src/ui/**, src/main.ts, tests/browser/** | I7 | Mobile and visual wayfinding | Visual controls usable at 320 and 640 px |
 | QP2 | Astra | MERGED | P1 | tests/performance/**, docs/performance.md | X2 | Measure adaptive rendering | Paired trial |
-| I11 | Astra | CURRENT | P1 | src/main.ts, src/engine/**, tests/browser/sprint.mjs | I10 | Exhausted guidance | No unusable action suggested |
-| QA3 | Astra | CURRENT | P1 | tests/browser/game.mjs, tests/browser/run.mjs, docs/browser-qa.md | I9 | 3D sweep | 52 wins |
+| I11 | Astra | MERGED | P1 | src/main.ts, src/engine/**, tests/browser/sprint.mjs | I10 | Exhausted guidance | No unusable action suggested |
+| QA3 | Astra | MERGED | P1 | tests/browser/game.mjs, tests/browser/run.mjs, docs/browser-qa.md | I9 | 3D sweep | 52 wins |
 | I3 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html | X1 | Default 3D and loading | Touch and keyboard wins |
 | I5 → I6 → I7 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/radio/rules.ts, src/progress/** | P1 then B10 | Spatial sound, sprint, visuals | 40 orders and live camera-relative horn |
 | QP1 | Astra | MERGED | P1 | tests/performance/**, docs/performance.md | I3 | Measure play | Report hardware limits |
+| I12 | Astra | MERGED | P1 | src/main.ts, src/ui/** | I11 | Visual progression | Numbers match labels |
+| I13 | Astra | ACTIVE | P1 | index.html, public/assets/**, tests/media/** | I12 | Generate link preview from title renderer | No fetch on game load |
+| D3 | Astra | ACTIVE | P1 | docs/media/demo.mp4, docs/media/recording.md | I12 | New footage | Current UI in 75 seconds |
 | D2 | Astra | MERGED | P1 | docs/media/** | I3 | Gameplay capture | Actual reel |
 | I2 | Astra | MERGED | P0 | src/main.ts, src/ui/**, src/progress/**, index.html, src/style.css | I1, B6 | Progression, fullscreen, photo | Working chapters and stamp rewards |
 | X1 | Astra | MERGED | P1 | src/depth/** | X0 | Primary WebGL street | Accurate picking and occlusion |
