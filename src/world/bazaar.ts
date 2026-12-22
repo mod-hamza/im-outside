@@ -24,7 +24,7 @@ link(cart, bikes, 'Bike repair', 'Wheel cart', p(6, 21))
 link(cart, laundry, 'Laundry', 'Wheel cart', p(34, 21))
 
 const bazaar: District = {
-  id: 'bazaar', name: 'Night Bazaar', version: 1, par: 26, pin: p(20, 12),
+  id: 'bazaar', name: 'Night Bazaar', version: 2, par: 26, pin: p(20, 12),
   stops: [clock, cart, laundry, bikes],
   grid: grid((x, y) => {
     if (x < 5 || x > 35 || y < 6 || y > 22) return 'X'
@@ -44,7 +44,7 @@ const bazaar: District = {
 
 export const bazaarOrders = [
   ...pair(bazaar, "By the striped food cart. There's steam everywhere.",
-    ['clock', clock, p(20, 14)], ['wheel', cart, p(20, 14)]),
+    ['clock', clock, p(5, 22)], ['wheel', cart, p(35, 6)]),
   ...pair(bazaar, "I'm outside Shop 7, by the market aisle.",
-    ['wash', laundry, p(20, 7)], ['repair', bikes, p(20, 7)]),
+    ['wash', laundry, p(18, 22)], ['repair', bikes, p(22, 6)]),
 ]

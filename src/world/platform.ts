@@ -24,7 +24,7 @@ link(bell, fan, 'Fan entrance', 'Bell entrance', p(4, 8), p(4, 20))
 link(one, two, 'Ramp 2', 'Ramp 1', p(36, 8), p(36, 20))
 
 const platform: District = {
-  id: 'platform', name: 'Platform Zero', version: 1, par: 30, pin: p(15, 14),
+  id: 'platform', name: 'Platform Zero', version: 2, par: 30, pin: p(15, 14),
   stops: [bell, fan, one, two],
   grid: grid((x, y) => {
     if (x < 3 || x > 37 || y < 7 || y > 21) return 'X'
@@ -41,12 +41,12 @@ const platform: District = {
 }
 
 // Each pair shares a spawn that is hidden from, and equally far from, both answers.
-const midBridge = p(24, 14)
 const eastPavement = p(37, 14)
+const westPavement = p(3, 14)
 
 export const platformOrders = [
   ...pair(platform, 'Outside the main entrance, next to the taxi row.',
-    ['bell', bell, midBridge], ['fan', fan, midBridge]),
+    ['bell', bell, eastPavement], ['fan', fan, eastPavement]),
   ...pair(platform, "I'm right at the foot of the bridge.",
-    ['one', one, eastPavement], ['two', two, eastPavement]),
+    ['one', one, westPavement], ['two', two, westPavement]),
 ]
