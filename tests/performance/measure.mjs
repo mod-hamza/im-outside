@@ -16,6 +16,7 @@ const profiles = {
   phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
 }
 const districts = ['Twin Gates', 'Night Bazaar', 'Platform Zero']
+const openingChecks = { 'Night Bazaar': /Shop 7/, 'Platform Zero': /foot of the bridge/ }
 const tasks = ['load', 'motion', 'retry']
 const modes = ['3d', '2d']
 for (const flag of flags) {
@@ -84,6 +85,19 @@ async function ready({ page, mode }) {
   assert.equal(await page.locator('#hint').isVisible(), true, 'Order did not start idle')
 }
 
+// The four quick orders now start on different streets. Select the third
+// order with one controlled draw in the card's click handler. Restore the
+// browser RNG immediately so rendering, audio and later input stay untouched.
+function selectThird(button) {
+  button.addEventListener('click', () => {
+    const random = Math.random
+    Math.random = () => {
+      Math.random = random
+      return .625
+    }
+  }, { capture: true, once: true })
+}
+
 // Count requests still pending in the page, including the game's own loop.
 // This instrumentation is only installed for the offline retry test.
 function observeFrames() {
@@ -128,7 +142,9 @@ async function visit({ profile, mode, task, district }, test) {
     await page.evaluate(observe)
     if (district && district !== districts[0]) {
       await page.locator('#districts').click()
-      await page.locator('.postcard').filter({ hasText: district }).click()
+      const card = page.locator('.postcard').filter({ hasText: district })
+      await card.evaluate(selectThird)
+      await card.click()
     } else if (profile === 'phone') await page.locator('#start').tap()
     else await page.locator('#start').click()
     await ready(ctx)
@@ -206,11 +222,20 @@ async function retry(ctx) {
   return { snapshots, restart: metrics(retryToMove), input: metrics(latency) }
 }
 
-function monitorMotion() {
-  const samples = window.bench.motion = { walk: [], replay: [], begin: 0, end: 0 }
+function monitorMotion(mode) {
+  const samples = window.bench.motion = { walk: [], replay: [], backing: [], begin: 0, end: 0 }
   const results = document.getElementById('results')
   const sheet = document.getElementById('sheet')
+  const canvas = document.getElementById(mode === '3d' ? 'depth' : 'street')
   let previous
+  function size(now) {
+    // Read the backing pixels only. Reading layout on each frame can alter timings.
+    const { width, height } = canvas
+    const last = samples.backing.at(-1)
+    if (last?.width !== width || last?.height !== height) {
+      samples.backing.push({ ms: Math.round(now - samples.begin), width, height })
+    }
+  }
   function sample() {
     const now = performance.now()
     if (sheet.open) {
@@ -218,6 +243,7 @@ function monitorMotion() {
       return
     }
     if (!results.hidden) samples.end ||= now
+    if (!samples.end) size(now)
     const target = samples.end ? samples.replay : samples.walk
     target.push(now - previous)
     previous = now
@@ -226,17 +252,19 @@ function monitorMotion() {
   }
   document.addEventListener('keydown', () => {
     previous = samples.begin = performance.now()
+    size(previous)
     requestAnimationFrame(sample)
   }, { once: true, capture: true })
 }
 
 // Move back and forth on traversable streets using actual browser key events.
 // The same control sequence isolates rendering cost at both viewport sizes.
-async function motion({ page }) {
+async function motion({ page, mode }) {
   const district = await page.locator('#district').textContent()
   const opening = await page.locator('#message').textContent()
+  if (openingChecks[district]) assert.match(opening, openingChecks[district], 'Unexpected order')
   const keys = district === districts[2] ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight']
-  await page.evaluate(monitorMotion)
+  await page.evaluate(monitorMotion, mode)
   const start = performance.now()
   for (let step = 0; step < 36; step++) {
     const key = keys[step % 2]
@@ -261,7 +289,7 @@ async function motion({ page }) {
   const stats = await page.locator('#stats').textContent()
   const walked = Number(/You walked (\d+(?:\.\d+)?)/.exec(stats)?.[1])
   assert.ok(walked > 95, 'Expected sustained motion. ' + stats)
-  const { motion: { walk, replay, begin, end }, long } = await page.evaluate(() => window.bench)
+  const { motion: { walk, replay, backing, begin, end }, long } = await page.evaluate(() => window.bench)
   assert.ok(end - begin > 44000 && end - begin < 47000, 'Unexpected timer duration')
   function summary(a) {
     const ms = a.reduce((x, y) => x + y, 0)
@@ -271,8 +299,15 @@ async function motion({ page }) {
       max: round(Math.max(...a)), over50: a.filter(t => t > 50).length,
     }
   }
+  // Separate the opening 15 seconds from the sustained load after adaptation.
+  let elapsed = 0
+  const settled = walk.filter(ms => {
+    elapsed += ms
+    return elapsed - ms >= 15000
+  })
   return {
-    opening, walked, duration: round(end - begin), walk: summary(walk), replay: summary(replay),
+    opening, walked, duration: round(end - begin), backing,
+    walk: summary(walk), settled: summary(settled), replay: summary(replay),
     longTasks: long.filter(([at]) => at >= begin && at < end).length,
   }
 }
