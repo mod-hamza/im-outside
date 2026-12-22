@@ -130,12 +130,17 @@ function aim(dx: number, dy: number, inward = 1): Aim {
   return { pan: sign * wide, turn: sign * (dy > 0 && step < 0.7 ? 180 - off : off) }
 }
 
-// Share of a sound for each speaker in RING: only the two either side of it play
+// Share of a sound for each speaker in RING: the two either side of it lead
 function speakers(turn: number) {
   const out = RING.map(() => 0)
   RING.forEach(([, from], i) => {
     const next = (i + 1) % RING.length, t = (turn - from + 720) % 360 / ((RING[next][1] - from + 360) % 360)
     if (t < 1) { out[i] = Math.cos(t * Math.PI / 2); out[next] = Math.sin(t * Math.PI / 2) }
+  })
+  // Some devices claim six speakers and play two. A quiet copy in front left and right keeps the horn audible there.
+  const side = Math.sin(turn * Math.PI / 180)
+  RING.forEach(([channel], i) => {
+    if (channel < 2) out[i] = Math.max(out[i], (channel ? side : -side) > -0.1 ? 0.35 : 0.1)
   })
   return out
 }
