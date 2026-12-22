@@ -5,7 +5,8 @@ import { createTitle } from './title'
 import { createEngine } from './engine'
 import { journey, themes } from './progress/levels'
 import { createView, selfie } from './art'
-import { play, mute } from './audio'
+import { play, mute, hornFrom, scooter, audioMode } from './audio'
+import { clear } from './engine/grid'
 import { streets } from './progress/streets'
 import { generatedOrders } from './world/generated'
 import { orders } from './world/orders'
@@ -219,6 +220,7 @@ function close(){
   if(phase==='street') canvas.focus({preventScroll:true})
 }
 function modal(title:string, html=''){
+  scooter(null)
   close()
   text('title',title)
   panel.innerHTML=html
@@ -249,6 +251,27 @@ function abandon(fn:()=>void){
   option('Keep playing',close,'mint')
   option('Leave delivery',fn)
 }
+function soundCheck(){
+  const mode=audioMode()
+  const subtitle=mode==='Headphones'?'Headphone spatial audio':mode==='Stereo'?'Stereo · Left and right':mode==='5.1'?'5.1 surround':'Audio unavailable'
+  modal('Sound check',`<small>${subtitle}</small>`)
+  if(!progress.preferences.sound)option('Enable sound',()=>{sound();soundCheck()},'gold')
+  else if(mode!=='Off'){
+    const pad=document.createElement('div')
+    pad.className='listen'
+    pad.innerHTML='<i aria-hidden="true">'+icon('sound')+'</i>'
+    for(const [side,x,y] of [['Front',0,-1],['Left',-1,0],['Right',1,0],['Back',0,1]] as const){
+      const b=option(side,()=>{
+        hornFrom(4*x,4*y,false)
+        for(const item of pad.querySelectorAll('button'))item.classList.toggle('gold',item===b)
+      })
+      b.dataset.speaker=side
+      pad.append(b)
+    }
+    panel.append(pad)
+  }
+  option('Back to pause',pause,'mint')
+}
 function pause(){
   if(phase!=='street') return
   modal('Paused')
@@ -265,6 +288,7 @@ function pause(){
   option('Districts',()=>abandon(districtsMenu))
   const volume=()=>progress.preferences.sound?'Sound on':'Sound off'
   const toggle=option(volume(),()=>{sound();toggle.textContent=volume()})
+  option('Sound check',soundCheck).id='listen'
   const motion=()=>progress.preferences.reducedMotion?'Motion reduced':'Motion follows device'
   const change=option(motion(),()=>{
     progress.setPreferences({reducedMotion:!progress.preferences.reducedMotion})
@@ -388,6 +412,7 @@ button('share').onclick=async()=>{
 const callCount = (n:number)=>n+(n===1?' call':' calls')
 function finish(){
   phase='result'
+  scooter(null)
   el('orbit').hidden=true
   release()
   const s=engine.state
@@ -423,11 +448,22 @@ function say(message:string, source='Rider'){
   text('channel',source)
   text('message',message)
 }
+function ear(){
+  const {order,player,rider}=engine.state
+  const offset={x:rider.x-player.x,y:rider.y-player.y}
+  const {x:dx,y:dy}=canvas===spatial?depth!.listener(offset):offset
+  return {dx,dy,blocked:!clear(order.map.grid,player,rider)}
+}
 function horn(){
   const before=engine.state.horns
   const caption=engine.honk()
-  say(canvas===spatial?depth!.side(caption):caption,'Horn')
-  if(engine.state.horns!==before)play('horn')
+  if(engine.state.horns===before)say(caption,'Horn')
+  else {
+    const {dx,dy,blocked}=ear()
+    hornFrom(dx,dy,blocked)
+    const side=Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'bottom':'top')
+    say(caption.replace(/towards the (top|bottom|left|right)\./,'towards the '+side+'.'),'Horn')
+  }
   update()
 }
 button('horn').onclick=()=>{horn();canvas.focus({preventScroll:true})}
@@ -562,6 +598,7 @@ function frame(ms:number){
       // A long frame must not turn one held key into an uncontrolled walk.
       if(dt>1.5 && s.phase==='playing'){pause();requestAnimationFrame(frame);return}
       engine.tick(dt,canvas===spatial?depth!.direction(input):input)
+      if(target||s.target)scooter(s.target?ear():null)
       nearest=Math.min(nearest,Math.hypot(s.player.x-s.rider.x,s.player.y-s.rider.y))
       if(s.walked-stepAt>=1.35){play('step');stepAt=s.walked}
       if(target && !s.target){
