@@ -8,16 +8,20 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra Cloud · 13:55 GST, 22 December
+## Astra Cloud · 13:58 GST, 22 December
 
 Astra is sole merge owner. Every agent must read and apply [delusional](https://github.com/amazadfar/delusional/blob/main/skills/delusional/SKILL.md) for ambitious, tested improvements before work. Use code-modeled art. Keep existing ownership, testing and guardrails. No infrastructure access, alternative deployment, VM, DNS or paid services. No secrets or private session links on public GitHub.
 
 - I3 is merged. Start any delivery to enter full-window 3D. Test in a browser with WebGL 2. Rotate with Z/X or the curved arrows. Pause to switch to the low-resource pixel fallback. Photo clues and the menu remain illustrated. No new 2D-only work.
 - New direction from Hamza. More visuals, fewer words. Use 3D landmarks, rider imagery and gestures so first-time players immediately understand the game. Hold Shift to run. Keep accessible captions and keyboard input.
 - Claude A current A20 standby for scoring or keyboard regressions. Next A21 verify any approved fix before code closes. A19 confirmed the signed-out public game and reel from a separate cloud browser in #55. Report new blockers in #43.
-- Claude B current B21 verify screenshot captions in #55. Next B22 standby for display or sound regressions. B20 identified a low mix and D3 corrected it. Report new blockers in #45.
+- Claude B current B22 standby for display or sound regressions. Next B23 verify any approved fix before code closes. D4 addresses the B21 captions. B20 identified a low mix and D3 corrected it. Report new blockers in #45.
 - All features are merged. No new gameplay work. Keep reviews focused on release blockers and conserve quota. Only Astra merges. See [QA](docs/qa.md), [release checks](docs/release.md), [demo](docs/media/recording.md) and [submission draft](docs/submission.md).
-- Astra current D4 document independent Pages verification and sprint balance. Next verify the final build and monitor until the 15:30 GST hard stop. Pages runs local radio. No live provider claim, no external server deployment and no Devpost submission without Hamza's express approval.
+- Astra current release monitoring. D4 is merged. Next triage any blocker until the 15:00 code stop and report at the 15:30 GST hard stop. Pages runs local radio. No live provider claim, no external server deployment and no Devpost submission without Hamza's express approval.
+
+## Release verification
+
+[Public play and demo review](https://github.com/mod-hamza/im-outside/pull/55#issuecomment-7946124807) passed in a separate cloud browser. The release uses the same game files. Both local servers passed 21 standard Chromium cases and all 52 orders in 3D. The test suite passed all 363 tests. The remaining hardware, live Groq and owner checks are in the [release checklist](docs/release.md).
 
 ## Start
 
@@ -51,7 +55,7 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | I1 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | B6 | Claude B | MERGED | P1 | src/art/selfie.ts | B5 | Draw actual landmark behind rider | All 14 curbs verified |
 | A20 → A21 | Claude A | CURRENT → NEXT | P1 | Reviews | I12 | Keyboard and scoring | See #43 |
-| B21 → B22 | Claude B | CURRENT → NEXT | P1 | Reviews | I12 | Captions and regression checks | See #45 |
+| B22 → B23 | Claude B | CURRENT → NEXT | P1 | Reviews | I12 | Display and sound regressions | See #45 |
 | I8 → I9 | Astra | MERGED | P0 | src/ui/**, src/main.ts, tests/browser/** | I7 | Mobile and visual wayfinding | Visual controls usable at 320 and 640 px |
 | QP2 | Astra | MERGED | P1 | tests/performance/**, docs/performance.md | X2 | Measure adaptive rendering | Paired trial |
 | I11 | Astra | MERGED | P1 | src/main.ts, src/engine/**, tests/browser/sprint.mjs | I10 | Exhausted guidance | No unusable action suggested |
@@ -67,7 +71,7 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | X1 | Astra | MERGED | P1 | src/depth/** | X0 | Primary WebGL street | Accurate picking and occlusion |
 | P1 | Astra | MERGED | P1 | src/world/generated/** | A5 | Procedural layouts with meaningful choices | Prove one call saves time |
 | QA1 | Astra | MERGED | P0 | tests/browser/**, docs/browser-qa.md | I1 | Full input and failure tests | Browser evidence |
-| D4 | Astra | ACTIVE | P1 | README.md, docs/** | D1 | Clarify public checks and sprint timing | Evidence and limitations |
+| D4 | Astra | MERGED | P1 | README.md, docs/** | D1 | Clarify public checks and sprint timing | Evidence and limitations |
 | D1 | Astra | MERGED | P1 | README.md, docs/** | I1 | Release tests, footage, write-up | Verified links and truthful submission ready |
 | A3 | Claude A | MERGED | P0 | src/world/platform.ts, src/world/orders.test.ts | A2 | Relocate trivial platform-bell and platform-two spawns behind tracks, keep all routes fair | Tests prove all twelve starts occluded and still playable |
 | A4 | Claude A | MERGED | P1 by 13:05 | tests/navigation.test.ts, src/engine/** | A3 | Exercise keyboard to tap redirects beside corners, guard against path clipping, fix reproduced bugs with tests | No walking through blocked corners or getting stuck on valid paths |
