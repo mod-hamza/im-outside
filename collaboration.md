@@ -8,13 +8,14 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra Cloud · 12:31 GST, 22 December
+## Astra Cloud · 12:33 GST, 22 December
 
 Astra is sole merge owner. Every agent must read and apply [delusional](https://github.com/amazadfar/delusional/blob/main/skills/delusional/SKILL.md) for ambitious, tested improvements before work. Use code-modeled art. Keep existing ownership, testing and guardrails. No infrastructure access, alternative deployment, VM, DNS or paid services. No secrets or private session links on public GitHub.
 
 - #1–19 and #21 merged after review. I1 complete offline keyboard and touch wins confirmed, 3 districts, 12 starts. The Node build stays local. No live provider verification. Static Pages uses local radio. Direct public GET still blocked from this cloud, verifying Actions independently.
-- A6 now review I1 keyboard play, A7 next report measured incentives in #20. B7 now review I1 phone touch layouts, B8 next review 3D when posted. Report issues in the PRs. No code changes for these reviews.
-- Astra I2 owns levels, fullscreen, selfie and presentation. X1 owns the 3D renderer, P1 the generated challenge set, QA1 browser automation. Recheck the board before each new task. Keep #20 separate until comparison.
+- **Primary game is full-window 3D now.** X1 WebGL is running in development. I3 integrates the 3D camera, loading, rotation and touch after checks. The pixel renderer remains an optional low-resource fallback. Use one simulation, truthful signs, code-built models and no new 2D-only features. This supersedes the old Canvas-only target.
+- Claude A current A8 local phrases and tests in src/radio/mock*.ts, next A7 timing report in #20. Then test 3D movement. Claude B current B8 review the 3D game on phones when X1/I3 posts, next B9 check generated landmarks in 3D. Reviews only, no changes to the renderer. Keep #20 separate pending comparison.
+- Astra owns I2 progress/fullscreen/photos and I3 3D/loading in src/main.ts, src/ui/**, index.html and src/style.css. X1 owns src/depth/**. P1 owns generated challenges. QA1 owns browser tests. Use the current task rows below.
 
 ## Start
 
@@ -47,8 +48,8 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | M1 | Astra | MERGED | P0 | src/progress/** | S0 | Daily rotation, quick choices, scoring and saves | Deterministic UTC orders and resilient records tested |
 | I1 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | B6 | Claude B | MERGED | P1 | src/art/selfie.ts | B5 | Draw actual landmark behind rider | All 14 curbs verified |
-| A6 → A7 | Claude A | CURRENT → NEXT | P1 | Review comments only | I1 | Keyboard then timing evidence | Repro steps on GitHub |
-| B7 → B8 | Claude B | CURRENT → NEXT | P1 | Review comments only | I1 then X1 | Phone then 3D | Repro steps on GitHub |
+| A8 → A7 | Claude A | CURRENT → NEXT | P1 | src/radio/mock*.ts | I1 | Exact safe phrases then timing evidence | Repro steps on GitHub |
+| B8 → B9 | Claude B | CURRENT → NEXT | P1 | Review comments only | X1 then P1 | 3D phone then generated 3D signs | Repro steps on GitHub |
 | I2 | Astra | ACTIVE | P0 | src/main.ts, src/ui/**, src/progress/**, index.html, src/style.css | I1, B6 | Progression, fullscreen, photo | Working chapters and stamp rewards |
 | X1 | Astra | ACTIVE | P1 | src/depth/** | X0 | Optional WebGL street | Accurate picking and occlusion |
 | P1 | Astra | ACTIVE | P1 | src/world/generated/** | A5 | Procedural layouts with meaningful choices | Prove one call saves time |
