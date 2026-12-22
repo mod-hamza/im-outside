@@ -63,6 +63,23 @@ export function route(grid:string[],from:Point,to:Point,known?:Set<string>):Poin
   return null
 }
 
+// The seen tile closest to a street the player has not seen yet. Straight-line distance only,
+// so it never reveals the way around a wall. Null when standing still is about as close.
+export function toward(grid:string[],from:Point,to:Point,known:Set<string>):Point | null {
+  const queue = [tileOf(from)], seen = new Set([key(queue[0].x,queue[0].y)])
+  let best = queue[0]
+  for (const at of queue) {
+    if (gap(at,to) < gap(best,to)-1e-9) best = at
+    for (const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]]) {
+      const x = at.x+dx, y = at.y+dy, id = key(x,y)
+      if (seen.has(id) || !known.has(id) || !open(grid,x,y)) continue
+      seen.add(id)
+      queue.push({x,y})
+    }
+  }
+  return gap(queue[0],to)-gap(best,to) >= 1 ? best : null
+}
+
 // Adds the open tiles the player can see from here, plus their open neighbours.
 export function explore(grid:string[],from:Point,radius:number,known:Set<string>):void {
   const c = tileOf(from)
