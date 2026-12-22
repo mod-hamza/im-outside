@@ -1,6 +1,7 @@
 import './style.css'
 import './ui/street.css'
 import './ui/visual.css'
+import './ui/a11y.css'
 import { portrait } from './art/selfie'
 import type { DepthView } from './depth'
 import { createTitle } from './title'
@@ -464,15 +465,31 @@ function finish(){
     text('next',next && next.order!==s.order?'Street '+next.number:'Side streets')
   }
   text('outcome',won?'Delivered hot!':'Food got cold')
-  text('medal','★'.repeat(score.stamps)+'☆'.repeat(3-score.stamps)+' · '+elapsed+' · '+callCount(s.calls))
+  const stamps=score.stamps+' of 3 stamps'
+  text('stars','★'.repeat(score.stamps)+'☆'.repeat(3-score.stamps))
+  text('stamps',stamps)
+  text('score',' · '+elapsed+' · '+callCount(s.calls))
   text('stats',Number(apart.toFixed(1))+' tiles apart · '+walk+' to walk · You walked '+s.walked.toFixed(1))
   text('best',best?(improved?'New best':'Best')+' · '+(best.tenths/10).toFixed(1)+' s · '+(best.live?'Live':'Local'):'Closest gap · '+nearest.toFixed(1)+' tiles')
   text('advice',unlock?'Unlocked '+unlock.name+'! Pick it in Levels. '+score.missing.join(' '):score.missing.join(' ') || 'Perfect delivery!')
+  announce(`${won?'Delivered hot!':'Food got cold.'} ${stamps}, ${(score.tenths/10).toFixed(1)} seconds, ${callCount(s.calls)}. ${el('advice').textContent}`)
   shareText=`I'm Outside · ${day || (street?'Street '+street+' · ':'')+s.order.map.name} · ${won?'Delivered':'Cold'} · ${elapsed} · ${score.stamps}/3 stamps`
   button('retry').focus({preventScroll:true})
 }
+// Speaks to screen readers only. A no-break space makes a repeated line count as new.
+function announce(message:string){
+  const live=el('live')
+  live.textContent=live.textContent===message?message+'\u00a0':message
+}
+function warn(before:number){
+  const left=engine.state.remaining
+  if(![10,5].some(t=>before>t&&left<=t))return
+  play('warn')
+  if(left>0)announce(Math.ceil(left)+' seconds left')
+}
 function say(message:string, source='Rider'){
   text('channel',source)
+  if(el('message').textContent===message)announce(message)
   text('message',message)
 }
 function ear(){
@@ -521,7 +538,7 @@ function commit(decision:Decision, live:boolean){
   const {ask}=decision
   const before=s.remaining
   if(!ask&&!edge || decision.to&&!edge || !engine.charge())return
-  if([10,5].some(t=>before>t&&s.remaining<=t))play('warn')
+  warn(before)
   const lines:string[]=[]
   if(ask){
     const fact=ask==='facing'?'Facing '+({N:'north',E:'east',S:'south',W:'west'}[s.facing]):stop.facts[ask]
@@ -594,6 +611,9 @@ window.addEventListener('keyup',e=>{
   if(key==='shift')showSpeed()
 })
 window.addEventListener('blur',release)
+// Outline the street only while someone is tabbing through the controls, not during play.
+window.addEventListener('keydown',e=>{if(e.key!=='Shift')document.documentElement.toggleAttribute('data-tabbing',e.key==='Tab')},true)
+window.addEventListener('pointerdown',()=>document.documentElement.removeAttribute('data-tabbing'),true)
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&phase==='street')pause()
 })
@@ -650,7 +670,7 @@ function frame(ms:number){
         const curb=s.order.map.stops.find(stop=>stop.id===s.stop)!
         say('I’ve stopped by '+curb.facts.beside+'.')
       }
-      if([10,5].some(t=>before>t&&s.remaining<=t))play('warn')
+      warn(before)
       if(Math.ceil(s.remaining)!==Math.ceil(before)||Math.ceil(horns)!==Math.ceil(s.cooldown)||target!==s.target)update()
       if(s.phase!=='ready'&&(!el('hint').hidden||!el('you').hidden))update()
       if(ms>tipUntil&&!el('tap').hidden)el('tap').hidden=true
