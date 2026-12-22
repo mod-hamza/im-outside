@@ -2,7 +2,7 @@
 
 **A pixel-art game about two people standing at the right gate on opposite sides of a wall.**
 
-LARPATHON · 22 December 2026 · Browser · Solo developer with coding agents · Product specification v1
+LARPATHON · 22 December 2026 · Browser · Hamza and Urooj with coding agents · Product specification v1
 
 | Decision | Build |
 |---|---|
@@ -42,7 +42,7 @@ Build **Twin Gates** first. Put the two characters across a wall, give the custo
 
 ### The true story
 
-The creator has encountered all three problems. A map pin brings the rider to the wrong entrance. The rider says “I'm outside” while remaining impossible to find. Similar streets and shops lead to repeated calls. The real fix is to ask what the rider sees and guide one turn at a time. The game puts the player outside, looking for spatial evidence while doing exactly that.
+The game grew out of three familiar delivery problems. A map pin brings the rider to the wrong entrance. The rider says “I'm outside” while remaining impossible to find. Similar streets and shops lead to repeated calls. The real fix is to ask what the rider sees and guide one turn at a time. The game puts the player outside, looking for spatial evidence while doing exactly that.
 
 The rider is competent. The map, the wall and the two people's different viewpoints create the joke. No punching down at delivery workers or accents.
 
