@@ -7,7 +7,7 @@ import { chromium, firefox, webkit, expect } from '@playwright/test'
 import { createServer } from 'vite'
 import { speakers, sprint, guide } from './sprint.mjs'
 import { depth, skip, unavailable } from './depth.mjs'
-import { keyboard, touch, mouse, photo, loss, daily, allOrders, streets, layouts } from './game.mjs'
+import { keyboard, touch, mouse, photo, loss, daily, allOrders, streets, all3d, layouts } from './game.mjs'
 import { transport, staleReply, microphone, delayedGrant, timeout, denied } from './radio.mjs'
 
 const [, , mode = 'node', name = 'chromium', ...selected] = process.argv
@@ -18,14 +18,19 @@ const cases = [
   depth, skip, unavailable, keyboard, touch, mouse, photo, loss, daily, allOrders, streets, layouts,
   speakers, sprint, guide, transport, timeout, staleReply, denied, delayedGrant, microphone,
 ]
+if (selected.includes('all3d')) {
+  if (name !== 'chromium') throw Error('The all3d sweep requires Chromium with WebGL2')
+  cases.push(all3d)
+}
 for (const selectedName of selected) {
   if (!cases.some(test => test.name === selectedName)) throw Error('Unknown test ' + selectedName)
 }
 const type = { chromium, firefox, webkit }[name]
-const port = 5194
+const port = Number(process.env.BROWSER_PORT ?? 5194)
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid BROWSER_PORT')
 const baseURL = 'http://127.0.0.1:' + port
 const vite = await createServer({
-  logLevel: 'error', server: { host: '127.0.0.1', port, strictPort: true, hmr: false, middlewareMode: mode === 'node' },
+  logLevel: 'error', server: { host: '127.0.0.1', port, strictPort: true, hmr: false, ws: false, middlewareMode: mode === 'node' },
 })
 let child, browser
 const failures = []
@@ -78,6 +83,7 @@ try {
     sprint: phone, guide: phone, depth: phone, touch: phone,
     daily: { timezoneId: 'America/Los_Angeles' },
     allOrders: { timezoneId: 'Asia/Dubai' },
+    all3d: { ...phone, timezoneId: 'Asia/Dubai' },
     layouts: { reducedMotion: 'reduce' },
     microphone: { permissions: ['microphone'] },
   }
