@@ -45,8 +45,10 @@ function tick(g:Engine,dt:number,input:Point) {
 }
 // Samples the straight line between two points, independent of the engine's sight check.
 function plainView(grid:string[],a:Point,b:Point) {
-  for (let i = 0; i <= 400; i++) {
-    if (!isOpen(grid,Math.round(a.x+(b.x-a.x)*i/400),Math.round(a.y+(b.y-a.y)*i/400))) return false
+  for (let i = 0; i <= 400; i++) for (const wide of [-0.02,0.02]) {
+    // Two nearby lines, so a view never squeezes between blocks that touch at a corner.
+    const x = a.x+(b.x-a.x)*i/400, y = a.y+(b.y-a.y)*i/400
+    if (!isOpen(grid,Math.round(x+wide),Math.round(y-wide)) || !isOpen(grid,Math.round(x+wide),Math.round(y+wide))) return false
   }
   return gap(a,b) <= 11
 }
