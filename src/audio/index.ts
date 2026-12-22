@@ -1,13 +1,20 @@
 import type { Sound } from '../shared'
 
-type Rig = { ctx: AudioContext; bus: AudioNode; master: GainNode; hiss: AudioBuffer }
+type Mode = 'Headphones' | 'Stereo' | '5.1'
+type Rig = { ctx: AudioContext; mode: Mode; bus: AudioNode; wide?: AudioNode; master: GainNode; hiss: AudioBuffer }
+type Aim = { pan: number; turn: number } // pan for two channels; turn in degrees, 0 ahead, 90 right, 180 behind
+type Spot = { into: AudioNode; move(aim: Aim, now: number): void }
 type Tone = { at: number; hz: number; to?: number; long: number; vol: number; type?: OscillatorType; soft?: number; hold?: number; out?: AudioNode }
 type Honk = { vol: number; dull: number; late: number; slap: number; out: AudioNode; back?: AudioNode }
-type Putter = { level: AudioParam; dull: AudioParam; pan?: AudioParam; end: AudioNode; engine: AudioScheduledSourceNode[]; until: number; leaving: boolean }
+type Putter = { level: AudioParam; dull: AudioParam; spot: Spot; end: AudioNode; engine: AudioScheduledSourceNode[]; until: number; leaving: boolean }
 type Noise = { at: number; hz: number; to?: number; long: number; vol: number; q?: number; soft?: number }
 
 const LEVEL = 0.9
 const PUTTER = 0.2 // about 14 dB under the horn at any distance
+const BEHIND = 0.6 // brightness kept behind the listener, where the ear model alone is vague
+const SURROUND = 1.6 // makes up for the compressor the six-channel route skips
+// Channel and angle of each speaker, clockwise from the centre one. Channel 3 is the subwoofer: never used.
+const RING = [[2, 0], [1, 30], [5, 110], [4, 250], [0, 330]]
 const FRESH = 300 // ms a cue may wait for the context to wake before it is stale
 let rig: Rig | null = null
 let muted = false
@@ -18,7 +25,7 @@ const hidden = () => typeof document !== 'undefined' && document.hidden
 
 function build(): Rig | null {
   if (typeof window === 'undefined' || typeof AudioContext === 'undefined') return null
-  const ctx = new AudioContext()
+  const ctx = new AudioContext(), mode = pick(ctx)
   const squash = ctx.createDynamicsCompressor()
   squash.threshold.value = -9
   squash.knee.value = 6
@@ -33,12 +40,35 @@ function build(): Rig | null {
   })
   const master = ctx.createGain()
   master.gain.value = muted ? 0 : LEVEL
+  let wide: AudioNode | undefined
+  if (mode === '5.1') {
+    // The compressor stops at two channels, so placed sounds join after it. The ceiling guards each speaker on its own.
+    squash.channelCountMode = 'explicit' // a mono cue still fills left and right
+    for (const n of [ceiling, master]) { n.channelCount = 6; n.channelCountMode = 'explicit'; n.channelInterpretation = 'discrete' }
+    wide = ctx.createChannelMerger(6)
+    wide.connect(ceiling)
+  }
   squash.connect(ceiling).connect(master).connect(ctx.destination)
   const hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
   const data = hiss.getChannelData(0)
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   ctx.addEventListener('statechange', flush)
-  return { ctx, bus: squash, master, hiss }
+  return { ctx, mode, bus: squash, wide, master, hiss }
+}
+
+function pick(ctx: AudioContext): Mode {
+  const out = ctx.destination
+  if (out.maxChannelCount >= 6) try {
+    out.channelCount = 6
+    out.channelCountMode = 'explicit'
+    out.channelInterpretation = 'discrete'
+    return '5.1'
+  } catch { /* The device said six but will not open them */ }
+  const { createPanner, createStereoPanner }: Partial<AudioContext> = ctx
+  if (!createPanner || !createStereoPanner) return 'Stereo'
+  const ear = ctx.createPanner()
+  ear.panningModel = 'HRTF' // Also makes the browser fetch its ear model well before the first horn
+  return ear.panningModel === 'HRTF' ? 'Headphones' : 'Stereo'
 }
 
 function shape(r: Rig, at: number, long: number, vol: number, soft = 0.004, hold = 0) {
@@ -91,20 +121,67 @@ function meep(r: Rig, t: number, { vol, dull, late, slap, out, back = out }: Hon
   }
 }
 
-// Only five broad sides, so the sound never becomes an arrow. The outer two begin where the caption says left or right.
-// Up and down both land in the middle: two ears cannot tell them apart, and the caption already does.
-function side(dx: number, dy: number) {
+// Five broad sides, and ahead or behind for the inner three, so the sound never becomes an arrow.
+// The outer two begin where the caption says left or right.
+function aim(dx: number, dy: number, inward = 1): Aim {
   const lean = dx / Math.max(0.5, Math.hypot(dx, dy)), a = Math.abs(lean)
-  return Math.sign(lean) * (a < 0.383 ? 0 : a < 0.707 ? 0.45 : 0.7)
+  const step = a < 0.383 ? 0 : a < 0.707 ? 0.45 : 0.7, wide = step * inward
+  const off = wide <= 0.45 ? wide * 78 : 35 + (wide - 0.45) * 220, sign = lean < 0 ? -1 : 1
+  return { pan: sign * wide, turn: sign * (dy > 0 && step < 0.7 ? 180 - off : off) }
 }
 
-function panner(r: Rig, pan: number) {
-  if (!r.ctx.createStereoPanner) return null // Old phones keep the distance cues
-  const p = r.ctx.createStereoPanner()
-  p.pan.value = pan
-  p.connect(r.bus)
-  return p
+// Share of a sound for each speaker in RING: only the two either side of it play
+function speakers(turn: number) {
+  const out = RING.map(() => 0)
+  RING.forEach(([, from], i) => {
+    const next = (i + 1) % RING.length, t = (turn - from + 720) % 360 / ((RING[next][1] - from + 360) % 360)
+    if (t < 1) { out[i] = Math.cos(t * Math.PI / 2); out[next] = Math.sin(t * Math.PI / 2) }
+  })
+  return out
 }
+
+// One place in the street. Everything sent into it is heard from there.
+function spot(r: Rig, first: Aim): Spot {
+  const { ctx } = r, glide = (p: AudioParam, to: number, now: number) => p.setTargetAtTime(to, now, 0.12)
+  if (r.wide) {
+    const into = ctx.createGain(), start = speakers(first.turn)
+    const gains = RING.map(([channel], i) => {
+      const g = ctx.createGain()
+      g.gain.value = start[i]
+      into.connect(g)
+      g.connect(r.wide!, 0, channel)
+      return g.gain
+    })
+    return { into, move({ turn }, now) { speakers(turn).forEach((v, i) => glide(gains[i], v, now)) } }
+  }
+  if (!ctx.createStereoPanner) return { into: r.bus, move() {} } // Old phones keep the distance cues
+  const lean = ctx.createStereoPanner(), press = r.mode === 'Headphones' ? 1.15 : 1
+  lean.pan.value = first.pan * press
+  lean.connect(r.bus)
+  if (r.mode === 'Stereo') return { into: lean, move({ pan }, now) { glide(lean.pan, pan, now) } }
+  // The ear model alone barely separates left from right at horn pitch, so the plain pan stays on after it
+  const ear = ctx.createPanner(), at = ({ turn }: Aim) => [Math.sin(turn * Math.PI / 180), -Math.cos(turn * Math.PI / 180)]
+  const [x, z] = at(first)
+  ear.panningModel = 'HRTF'
+  ear.rolloffFactor = 0 // Distance is ours
+  if (ear.positionX) { ear.positionX.value = x; ear.positionZ.value = z } else ear.setPosition(x, 0, z)
+  ear.connect(lean)
+  return { into: ear, move(to, now) {
+    const [x, z] = at(to)
+    if (ear.positionX) { glide(ear.positionX, x, now); glide(ear.positionZ, z, now) } else ear.setPosition(x, 0, z)
+    glide(lean.pan, to.pan * press, now)
+  } }
+}
+
+const dim = (r: Rig, { turn }: Aim) => r.mode === 'Headphones' && Math.abs(turn) > 90 ? BEHIND : 1
+
+// Measured so that a direction never passes for a distance: the ear model is up to 4 dB louder from some sides than from others
+function even(r: Rig, { turn }: Aim) {
+  if (r.mode !== 'Headphones') return r.wide ? SURROUND : 1
+  const a = Math.abs(turn)
+  return a < 20 ? 0.81 : a < 60 ? 0.74 : a < 120 ? 0.9 : a < 160 ? 0.65 : 0.76
+}
+
 
 const cues: Record<Sound, (r: Rig, t: number) => void> = {
   // Two bursts of a clapper swinging between two small bells
@@ -179,7 +256,10 @@ function queue(sound: Sound, cue = cues[sound]) {
 
 export function play(sound: Sound): void { queue(sound) }
 
-/** The horn as heard from the player. dx, dy = rider minus player in tiles; blocked = no clear line between them. */
+/**
+ * The horn as heard from the listener. Offsets are in tiles, relative to the camera: x positive is right,
+ * y positive is BEHIND the listener. blocked = no clear line to the rider.
+ */
 export function hornFrom(dx: number, dy: number, blocked: boolean): void {
   const far = Math.hypot(dx, dy)
   if (!Number.isFinite(far)) return play('horn')
@@ -187,17 +267,17 @@ export function hornFrom(dx: number, dy: number, blocked: boolean): void {
   const [vol, dull] = far < 5 ? [0.5 - far * 0.008, 5000] : far <= 12 ? [0.17 - (far - 5) * 0.004, 1500]
     : [Math.max(0.05, 0.07 - (far - 12) * 0.0015), 850]
   queue('horn', (r, t) => {
-    const pan = side(dx, dy)
-    meep(r, t, { vol, dull: blocked ? Math.max(550, dull * 0.4) : dull, late: 0.1 + Math.min(far, 30) * 0.008,
-      slap: vol * Math.min(0.6, 0.01 + far * 0.025), out: panner(r, pan) ?? r.bus, back: panner(r, pan / 2) ?? r.bus })
+    const to = aim(dx, dy), loud = vol * even(r, to), wall = Math.max(r.mode === 'Headphones' ? 700 : 550, dull * 0.4)
+    meep(r, t, { vol: loud, dull: (blocked ? wall : dull) * dim(r, to), late: 0.1 + Math.min(far, 30) * 0.008,
+      slap: loud * Math.min(0.6, 0.01 + far * 0.025), out: spot(r, to).into, back: spot(r, aim(dx, dy, 0.5)).into })
   })
 }
 
 // Exhaust hiss and a low reed, both chopped 27 times a second by the same slow saw
-function kick(r: Rig): Putter {
+function kick(r: Rig, to: Aim): Putter {
   const { ctx } = r, chop = ctx.createOscillator(), reed = ctx.createOscillator(), hiss = ctx.createBufferSource()
   const band = ctx.createBiquadFilter(), body = ctx.createGain(), puff = ctx.createGain()
-  const wall = ctx.createBiquadFilter(), level = ctx.createGain(), pan = panner(r, 0)
+  const wall = ctx.createBiquadFilter(), level = ctx.createGain(), place = spot(r, to)
   chop.type = reed.type = 'sawtooth'
   chop.frequency.value = 27
   reed.frequency.value = 81
@@ -212,10 +292,10 @@ function kick(r: Rig): Putter {
   chop.connect(puff.gain)
   reed.connect(body).connect(puff)
   hiss.connect(band).connect(puff)
-  puff.connect(wall).connect(level).connect(pan ?? r.bus)
-  const engine = [chop, reed, hiss], end = pan ?? level
-  const made: Putter = { level: level.gain, dull: wall.frequency, pan: pan?.pan, end, engine, until: Infinity, leaving: false }
-  hiss.onended = () => { end.disconnect(); if (putter === made) putter = null }
+  puff.connect(wall).connect(level).connect(place.into)
+  const engine = [chop, reed, hiss]
+  const made: Putter = { level: level.gain, dull: wall.frequency, spot: place, end: level, engine, until: Infinity, leaving: false }
+  hiss.onended = () => { level.disconnect(); if (putter === made) putter = null }
   for (const e of engine) e.start()
   return made
 }
@@ -227,7 +307,10 @@ function leave(p: Putter, at: number) {
   for (const e of p.engine) e.stop(p.until)
 }
 
-/** The scooter as heard from the player. Call every frame while it drives, then null. Fades out by itself if the calls stop. */
+/**
+ * The scooter as heard from the listener, with the same camera-relative offsets as hornFrom: y positive is BEHIND.
+ * Call every frame while it drives, then null. Fades out by itself if the calls stop.
+ */
 export function scooter(state: { dx: number; dy: number; blocked: boolean } | null): void {
   try {
     const far = state ? Math.hypot(state.dx, state.dy) : NaN
@@ -241,23 +324,29 @@ export function scooter(state: { dx: number; dy: number; blocked: boolean } | nu
     }
     if (!rig && typeof navigator !== 'undefined' && navigator.userActivation?.hasBeenActive) wake()
     if (!rig || rig.ctx.state !== 'running') return
-    const now = rig.ctx.currentTime, pan = side(state.dx, state.dy), near = 1 / (1 + (far / 7) ** 1.3)
-    const dull = (350 + 3200 * near) * (state.blocked ? 0.6 : 1)
+    const now = rig.ctx.currentTime, to = aim(state.dx, state.dy), near = 1 / (1 + (far / 7) ** 1.3)
+    const dull = (350 + 3200 * near) * (state.blocked ? 0.6 : 1) * dim(rig, to)
     if (putter && putter.until <= now) putter = null
     if (!putter) {
-      putter = kick(rig)
+      putter = kick(rig, to)
       putter.dull.value = dull
-      if (putter.pan) putter.pan.value = pan
     }
     const p = putter
     p.leaving = false
     p.level.cancelScheduledValues(now)
-    p.level.setTargetAtTime(PUTTER * near * (state.blocked ? 0.75 : 1), now, 0.08)
+    p.level.setTargetAtTime(PUTTER * even(rig, to) * near * (state.blocked ? 0.75 : 1), now, 0.08)
     p.dull.setTargetAtTime(dull, now, 0.1)
-    p.pan?.setTargetAtTime(pan, now, 0.12)
+    p.spot.move(to, now)
     leave(p, now + 0.25)
   } catch { /* The caption and ripple still show the way */ }
 }
+
+/**
+ * What is really in use: '5.1' for a six-channel output, 'Headphones' for the ear model tuned for headphones, 'Stereo' for plain
+ * panning, 'Off' before the first gesture or without audio. Browsers cannot tell whether headphones are plugged in:
+ * 'Headphones' names the sound path, not the hardware.
+ */
+export function audioMode(): 'Off' | Mode { return rig?.mode ?? 'Off' }
 
 export function mute(value: boolean): void {
   muted = value

@@ -12,9 +12,10 @@ function param() {
 }
 class FakeContext extends EventTarget {
   state = 'suspended'
+  sent: number[] = []
   currentTime = 0
   sampleRate = 100
-  destination = {}
+  destination: Record<string, unknown> = { maxChannelCount: 2 }
   starts = 0
   made = 0
   stops: number[] = []
@@ -24,7 +25,7 @@ class FakeContext extends EventTarget {
   node() {
     this.made++
     return { pan: param(), disconnect() {}, onended: null, gain: param(), frequency: param(), Q: param(), threshold: param(), knee: param(), ratio: param(),
-      attack: param(), release: param(), connect: (to: unknown) => to, start: () => { this.starts++ }, stop: (at: number) => { this.stops.push(at) } }
+      attack: param(), release: param(), connect: (to: unknown, _from?: number, channel?: number) => { if (channel !== undefined) this.sent.push(channel); return to }, start: () => { this.starts++ }, stop: (at: number) => { this.stops.push(at) } }
   }
   createGain() { const g = this.node(); this.gains.push(g); return g }
   createStereoPanner() { const p = this.node(); this.pans.push(p); return p }
@@ -36,6 +37,20 @@ class FakeContext extends EventTarget {
   createBuffer(_: number, length: number) { return { getChannelData: () => new Float32Array(length) } }
   async resume() { this.state = 'running' }
   async suspend() { this.state = 'suspended' }
+}
+// Browsers without HRTF ignore the assignment, as here when ears is false
+const panners = (ears: boolean) => class extends FakeContext {
+  spots: { positionX: ReturnType<typeof param>; positionZ: ReturnType<typeof param> }[] = []
+  createPanner() {
+    const p = { ...this.node(), positionX: param(), positionZ: param() }
+    if (!ears) Object.defineProperty(p, 'panningModel', { get: () => 'equalpower', set() {} })
+    this.spots.push(p)
+    return p
+  }
+}
+class Surround extends panners(true) {
+  destination = { maxChannelCount: 8 }
+  createChannelMerger() { return this.node() }
 }
 const settle = () => vi.advanceTimersByTimeAsync(0)
 const tap = async () => { window.dispatchEvent(new Event('pointerdown')); await settle() }
@@ -167,4 +182,50 @@ test('hearing never throws without audio, panning or sensible numbers', async ()
   await tap()
   all(audio)
   expect(made[0].starts).toBeGreaterThan(0)
+})
+
+test('names the sound path really in use', async () => {
+  expect((await import('./index')).audioMode()).toBe('Off')
+  const cases: [unknown, string][] = [[undefined, 'Off'], [FakeContext, 'Stereo'], [panners(false), 'Stereo'], [panners(true), 'Headphones'], [Surround, '5.1'],
+    [class extends panners(true) { destination = Object.defineProperty({ maxChannelCount: 6 }, 'channelCount', { set() { throw new Error('refused') } }) }, 'Headphones']]
+  for (const [kind, mode] of cases) {
+    browser()
+    vi.stubGlobal('AudioContext', kind)
+    vi.resetModules()
+    const { audioMode, hornFrom, scooter } = await import('./index')
+    expect(audioMode()).toBe('Off')
+    await tap()
+    expect(audioMode()).toBe(mode)
+    expect(() => { hornFrom(3, 3, true); scooter({ dx: 3, dy: 3, blocked: true }) }).not.toThrow()
+  }
+})
+
+test('headphones put positive y behind the listener, and old browsers still get a position', async () => {
+  browser()
+  const Ears = panners(true)
+  vi.stubGlobal('AudioContext', Ears)
+  let { hornFrom } = await import('./index')
+  await tap()
+  const ctx = made[0] as InstanceType<typeof Ears>
+  const z = (dx: number, dy: number) => { ctx.spots = []; hornFrom(dx, dy, false); return ctx.spots[0].positionZ.value }
+  expect(z(0, -8)).toBeCloseTo(-1)
+  expect(z(0, 8)).toBeCloseTo(1)
+  expect(z(8, 1)).toBeCloseTo(0)
+  const old: number[][] = []
+  vi.stubGlobal('AudioContext', class extends FakeContext { createPanner() { return { ...this.node(), setPosition: (...at: number[]) => old.push(at) } } })
+  vi.resetModules();
+  ({ hornFrom } = await import('./index'))
+  await tap()
+  hornFrom(8, 0, false)
+  expect(old[0][0]).toBeCloseTo(1)
+})
+
+test('5.1 opens six channels and never feeds the subwoofer', async () => {
+  browser()
+  vi.stubGlobal('AudioContext', Surround)
+  const { hornFrom } = await import('./index')
+  await tap()
+  hornFrom(3, 3, false)
+  expect(made[0].destination).toMatchObject({ channelCount: 6, channelCountMode: 'explicit', channelInterpretation: 'discrete' })
+  expect([...new Set(made[0].sent)].sort()).toEqual([0, 1, 2, 4, 5])
 })
