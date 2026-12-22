@@ -23,6 +23,16 @@ function distance(map: District, from: Point, to: Point, allowed = '.=') {
   return Infinity
 }
 
+// Samples the straight line between two tile centres, independent of the engine's sight check.
+function openView({ grid }: District, a: Point, b: Point) {
+  const steps = Math.ceil(gap(a, b) * 50)
+  for (let i = 0; i <= steps; i++) {
+    const x = Math.round(a.x + (b.x - a.x) * i / steps), y = Math.round(a.y + (b.y - a.y) * i / steps)
+    if (!'.='.includes(grid[y][x])) return false
+  }
+  return true
+}
+
 test('unique scenario and district IDs', () => {
   expect(new Set(orders.map(o => o.id)).size).toBe(orders.length)
   expect(new Set(districts.map(m => m.id)).size).toBe(districts.length)
@@ -79,6 +89,8 @@ for (const map of districts) {
   for (const o of seeds) {
     test(o.id + ' starts hidden and every possible handoff fits the daily budget', () => {
       const { at } = rider(o)
+      expect(openView(map, o.spawn, at)).toBe(false)
+      expect(distance(map, o.spawn, at)).toBeGreaterThanOrEqual(12)
       if (gap(o.spawn, at) <= 6) {
         // Both close starts straddle a solid wall.
         expect(at.x).toBe(o.spawn.x)
@@ -92,6 +104,17 @@ for (const map of districts) {
     })
   }
 }
+
+test('Platform Zero spawns do not favour either answer', () => {
+  for (const [first, second, walk] of [['bell', 'fan', 15], ['one', 'two', 19]] as const) {
+    const [a, b] = [first, second].map(id => orders.find(o => o.id === 'platform-' + id)!)
+    expect(a.spawn).toEqual(b.spawn)
+    for (const o of [a, b]) {
+      expect(distance(o.map, o.spawn, rider(o).at)).toBe(walk)
+      expect(openView(o.map, a.spawn, rider(o).at)).toBe(false)
+    }
+  }
+})
 
 test('two tiles apart, 30 to walk, 16 after the rider turns right', () => {
   const intro = orders[0]

@@ -40,9 +40,13 @@ const platform: District = {
   ],
 }
 
+// Each pair shares a spawn that is hidden from, and equally far from, both answers.
+const midBridge = p(24, 14)
+const eastPavement = p(37, 14)
+
 export const platformOrders = [
   ...pair(platform, 'Outside the main entrance, next to the taxi row.',
-    ['bell', bell, p(8, 10)], ['fan', fan, p(8, 10)]),
+    ['bell', bell, midBridge], ['fan', fan, midBridge]),
   ...pair(platform, "I'm right at the foot of the bridge.",
-    ['one', one, p(17, 17)], ['two', two, p(17, 17)]),
+    ['one', one, eastPavement], ['two', two, eastPavement]),
 ]
