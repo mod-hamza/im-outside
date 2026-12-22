@@ -53,3 +53,13 @@ export function selfie(canvas:HTMLCanvasElement,run:Run):boolean {
   disc(W-1,2,7,'#a8674c'); disc(W,1,6,'#c98a66')
   return true
 }
+
+// The caller portrait deliberately has no landmark until the customer asks.
+export function portrait(){
+  const canvas=document.createElement('canvas')
+  canvas.width=40
+  canvas.height=40
+  canvas.setAttribute('aria-hidden','true')
+  face(brush(canvas.getContext('2d')!),19,37)
+  return canvas
+}
