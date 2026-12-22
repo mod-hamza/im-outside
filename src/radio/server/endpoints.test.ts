@@ -19,7 +19,8 @@ let speech: typeof import('../../../api/hear.js').POST
 function post(body: BodyInit, extra: Record<string, string> = {}) {
   const headers = new Headers({ Origin: origin, 'X-Turn-Id': 'sample', ...extra })
   if (typeof body === 'string') headers.set('Content-Type', 'application/json')
-  return new Request(origin + '/api/interpret', { method: 'POST', headers, body })
+  const init = { method: 'POST', headers, body, duplex: 'half' }
+  return new Request(origin + '/api/interpret', init)
 }
 
 beforeEach(async () => {
@@ -105,12 +106,15 @@ test('reject stale, malformed and cancelled replies', async () => {
   expect(await radio.interpret(request, undefined, 10)).toBeNull()
 })
 
+// Synthetic metadata for format checks. No recorded audio is stored.
 test.each([
-  ['webm', [26, 69, 223, 163]], ['ogg', [79, 103, 103, 83]], ['mp4', [0, 0, 0, 32, 102, 116, 121, 112]],
+  ['webm', [new Uint8Array([26, 69, 223, 163]), 'webm', 'A_OPUS', new Uint8Array(64)]],
+  ['ogg', ['OggS', new Uint8Array(24), 'OpusHead', 'OggS', new Uint8Array(64)]],
+  ['mp4', [new Uint8Array([0, 0, 0, 32]), 'ftypisom', 'soun', 'mp4a', 'mdat', new Uint8Array(64)]],
 ] as const)('voice preview keeps the %s format and makes a single transcription request', async (ext, bytes) => {
   routeBrowser()
   upstream.mockResolvedValueOnce(Response.json({ text: '  hello\nthere ' }))
-  expect(await radio.hear(new Blob([new Uint8Array(bytes)], { type: 'audio/' + ext }))).toBe('hello there')
+  expect(await radio.hear(new Blob([...bytes], { type: 'audio/' + ext }))).toBe('hello there')
   expect(upstream).toHaveBeenCalledTimes(1)
   const [path, init] = upstream.mock.calls[0]
   expect(path).toBe('https://api.groq.com/openai/v1/audio/transcriptions')
@@ -129,4 +133,50 @@ test('audio rejects wrong magic, oversized files and extra fields before contact
   data.append('url', 'https://test.invalid')
   expect((await speech(post(data))).status).toBe(400)
   expect(upstream).not.toHaveBeenCalled()
+})
+
+test('a signature alone or a video track cannot trigger a transcription', async () => {
+  for (const [type, data] of [
+    ['ogg', 'OggS'], ['mp4', '0000ftyp'], ['ogg', 'OggS' + ' '.repeat(128)],
+    ['mp4', '0000ftypisomvide' + ' '.repeat(64) + 'sounmp4amdat'],
+  ]) {
+    const form = new FormData()
+    form.append('audio', new Blob([data], { type: 'audio/' + type }), 'call.' + type)
+    expect((await speech(post(form))).status).toBe(415)
+  }
+  expect(upstream).not.toHaveBeenCalled()
+})
+
+test('a provider cooldown also applies to a second client still uploading', async () => {
+  let finish!: () => void
+  const stream = new ReadableStream({
+    start(controller) {
+      finish = () => {
+        controller.enqueue(new TextEncoder().encode(JSON.stringify({ ...request, turnId: 'second' })))
+        controller.close()
+      }
+    },
+  })
+  const delayed = post(stream, { 'Content-Type': 'application/json', 'X-Forwarded-For': '192.0.2.5' })
+  const slow = text(delayed)
+  upstream.mockResolvedValueOnce(new Response(null, { status: 429 }))
+  expect((await text(post(JSON.stringify(request)))).status).toBe(429)
+  finish()
+  expect((await slow).status).toBe(429)
+  expect(upstream).toHaveBeenCalledOnce()
+})
+
+test('malformed and oversized provider responses are discarded before decoding', async () => {
+  const valid = await reply().text()
+  for (const [i, response] of [
+    new Response(valid, { headers: { 'Content-Type': 'text/plain' } }),
+    new Response(valid + ' '.repeat(65_536), { headers: { 'Content-Type': 'application/json' } }),
+    new Response('private output', { headers: { 'Content-Type': 'application/json' } }),
+  ].entries()) {
+    upstream.mockResolvedValueOnce(response)
+    const result = await text(post(JSON.stringify({ ...request, turnId: 'bad-' + i })))
+    expect(result.status).toBe(502)
+    expect(await result.json()).toEqual({ status: 'local' })
+    expect(result.headers.get('Cache-Control')).toBe('no-store')
+  }
 })

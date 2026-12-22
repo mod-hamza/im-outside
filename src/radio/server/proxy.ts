@@ -29,7 +29,7 @@ function retryMs(value: string | null) {
 }
 
 // Enforce the cap even for chunked uploads with no trustworthy Content-Length.
-async function bounded(request: Request, limit: number) {
+async function bounded(request: Request | Response, limit: number) {
   if (Number(request.headers.get('Content-Length')) > limit) return null
   const reader = request.body?.getReader()
   if (!reader) return null
@@ -67,7 +67,10 @@ export function endpoint(stage: Stage, mime: string, limit: number,
       const job = await prepare(body, headers)
       if (job instanceof Response) return job
       if (!/^[\w:-]{1,100}$/.test(job.id)) return fail(400)
+      // Another client may have received a 429 while this body was streaming.
       const time = Date.now()
+      if (request.signal.aborted) return fail(400)
+      if (cooldown[stage] > time) return busy(cooldown[stage] - time)
       while (calls.length && calls[0].time <= time - 60_000) calls.shift()
       const recent = calls.filter(c => c.stage === stage)
       const mine = recent.filter(c => c.ip === ip)
@@ -94,11 +97,17 @@ async function send(stage: Stage, key: string, job: Exchange, signal: AbortSigna
     })
     if (response.status === 429) {
       const ms = retryMs(response.headers.get('Retry-After'))
-      cooldown[stage] = Date.now() + ms
+      cooldown[stage] = Math.max(cooldown[stage], Date.now() + ms)
+      await response.body?.cancel()
       return busy(ms)
     }
-    if (!response.ok) return fail(503)
-    const result = job.decode(await response.json())
+    if (!response.ok || response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+      await response.body?.cancel()
+      return fail(response.ok ? 502 : 503)
+    }
+    const body = await bounded(response, 64 * 1024)
+    if (!body) return fail(502)
+    const result = job.decode(await body.json().catch(() => null))
     return result ? json(result) : fail(502)
   } catch {
     return fail(503)
