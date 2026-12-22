@@ -1,0 +1,67 @@
+/* Keep the complete route on stage, including in short landscape windows. */
+#game:has(#results:not([hidden])){background:radial-gradient(ellipse at 50% 92%,#353159,var(--ink) 80%)}
+#game.spatial #results{width:min(100%,610px)}
+#results .ticket{padding:0 0 12px;text-align:center;box-shadow:0 5px #ac6c65,0 10px 24px #07071747}
+#results .arrival{
+  display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;align-items:center;
+  gap:2px 14px;padding:13px 20px;text-align:left;
+  background:#242340;border:2px solid #747095;border-bottom:none;border-radius:10px 10px 0 0;color:var(--paper)
+}
+#results .supper{width:62px;height:auto;grid-row:1/3}
+#results #outcome{font-size:clamp(22px,2.5vw,33px);line-height:1.1}
+#results .rating{grid-area:1/3/3/4;text-align:center;line-height:1}
+#stars{font-size:38px;line-height:1;font-weight:900;letter-spacing:2px;color:var(--gold);text-shadow:0 3px #b75a33,0 5px #15152d}
+#results .feeling{display:flex;gap:6px;align-items:center;color:var(--faint);font-weight:600;font-size:14px}
+#results .feeling svg{width:14px;color:#ff8d89}
+#satisfaction{color:var(--mint);font-weight:850}
+#score{
+  display:grid;grid-template-columns:1.2fr .85fr .85fr 1.3fr;padding:12px 0;
+  background:#ffe2aa;border-bottom:2px dashed #d7ae8a
+}
+#score>div+div{border-left:2px solid #d7ae8a}
+#score b{display:block;font:900 27px/1.15 system-ui,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+#score span{display:block;font:800 13px/1.4 ui-monospace,monospace;color:#7c3722;text-transform:uppercase}
+#results #stats{margin:10px 4px 4px;font-size:15px}
+#results #best{padding:0;border:0;font-size:14px;color:#7c3722}
+#results #advice{font-size:14px;margin:3px 10px 0;line-height:1.3}
+#results #next{background:#335969}
+#results.cold .supper .steam{display:none}
+#results.cold #stars{color:var(--faint);text-shadow:none}
+#results.cold #satisfaction{color:#ffac96}
+#results{container:receipt / inline-size}
+@container receipt (max-width:510px){
+  #results .arrival{padding:10px;gap:5px 8px}
+  #results .supper{width:42px;grid-row:1}
+  #results #outcome{font-size:clamp(18px,6.2cqw,25px)}
+  #results .rating{grid-row:1}
+  #stars{font-size:clamp(19px,6.7cqw,30px);letter-spacing:1px}
+  #results .feeling{grid-column:1/-1;justify-content:center;font-size:13px}
+  #score{padding:8px 0}
+  #score b{font-size:clamp(18px,6.4cqw,24px)}
+  #score span{font-size:clamp(10px,3.25cqw,12px)}
+  #results #stats{font-size:clamp(12px,3.75cqw,14px);line-height:1.25}
+  #results #best,#results #advice{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+  :root:not([data-motion=reduce]) #results:not(.cold) #stars{display:block;animation:stamp-in .38s ease-out both}
+}
+@keyframes stamp-in{from{transform:scale(1.4) rotate(-8deg);opacity:0}65%{transform:scale(.93)}to{transform:scale(1);opacity:1}}
+@media(max-height:650px){
+  #results .arrival{padding:6px 10px;row-gap:2px}
+  #results .supper{width:36px}
+  #results #stats{margin:6px 4px 2px}
+  #results .ticket{padding-bottom:7px}
+  #results #best,#results #advice{font-size:12px;line-height:1.25}
+  #score{padding:6px 0}
+  #score b{font-size:20px}
+  #results button{min-height:44px;padding-block:7px 10px;font-size:14px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  #game.spatial #results{width:300px;padding:5px;gap:6px}
+  #game:has(#results:not([hidden])){min-height:0;padding:6px}
+  #results{overflow:auto;max-height:calc(100dvh - 12px)}
+  #results .ticket{padding-bottom:5px}
+  #results .arrival{padding:4px 7px}
+  #results .supper{width:32px}
+  #results #advice{font-size:12px}
+}

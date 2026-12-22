@@ -49,6 +49,7 @@ export interface Run {
   horns: number
   cooldown: number
   wrongChecks: number
+  wrongTurns: number
 }
 export type Decision = { ask?: Slot; to?: string; action: 'call' | 'hold' | 'honk' | 'clarify' }
 export type RadioRequest = { orderId: string; version: number; stop: string; facing: Facing; revision: number; turnId: string; message: string }

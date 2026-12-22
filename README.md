@@ -32,6 +32,14 @@ The clock pauses while you call. An answered question, photo or direction costs 
 
 Best results and preferences stay in this browser. If storage is blocked, your run still works. Copy result shares the score without messages or transcripts.
 
+## Reading your delivery result
+
+The three stars show the stamps earned on this run. Time includes the two seconds for every charged call. Only successful honks count. Pressing Honk during cooldown leaves the total unchanged.
+
+A **wrong turn** means retracing at least two consecutive steps between tiles on foot. Backtracking around a corner still counts once. The count ignores single-tile corrections. Sending the rider to a different meeting point starts a fresh path for this count and keeps earlier wrong turns. The third stamp still depends on calls and empty curb checks.
+
+**Customer satisfaction** reflects the wait. On a win, a displayed time of half the district par or less earns Delighted. A slower delivery under par earns Happy, and finishing at or above par earns Relieved. An expired order earns Disappointed. Satisfaction and wrong turns leave your saved scores unchanged.
+
 ## Sound and display
 
 Wear headphones and try **Pause → Sound check**. Rotate the camera and listen again. The horn and motor follow your viewpoint. The game uses Web Audio with headphone spatialisation, discrete 5.1 on supported outputs, or a stereo fallback. You can play muted with captions.
