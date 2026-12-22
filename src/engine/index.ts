@@ -1,5 +1,5 @@
 import type { Engine, Mode, Order, Point, Run, Stop } from '../shared'
-import { clear, explore, gap, heading, open, route, tileOf } from './grid'
+import { clear, explore, gap, heading, key, open, route, tileOf, toward } from './grid'
 
 const STEP = 1/60
 const WALK = 3
@@ -31,6 +31,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
   const known = new Set<string>()
   const checked = new Set<string>()
   let path:Point[] = []
+  let wish:Point | null = null // A tapped street the player has not seen yet.
   let ride:Point[] = []
   let overlap = 0
   let seenFrom = tileOf(state.player)
@@ -99,6 +100,23 @@ export function createEngine(order:Order,mode:Mode):Engine {
         budget = 0
       }
     }
+    return budget
+  }
+
+  // Routes only through tiles the player has seen, so a tap never solves the way around a wall.
+  // A tap on an unseen street heads for the closest seen spot, and carries on once it comes into view.
+  function go(goal:Point) {
+    if (!open(grid,goal.x,goal.y)) return false
+    const seen = known.has(key(goal.x,goal.y))
+    const near = seen ? goal : toward(grid,state.player,goal,known)
+    const found = near && route(grid,state.player,near,known)
+    if (!found) return false
+    const p = state.player, [here,next] = found
+    if (next) found[0] = next.y === here.y ? {x:p.x,y:here.y} : {x:here.x,y:p.y}
+    else found.unshift({x:here.x,y:p.y})
+    path = found
+    wish = seen ? null : goal
+    return true
   }
 
   function walk(input:Point,seconds:number) {
@@ -106,6 +124,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
     const length = Math.hypot(input.x,input.y)
     if (length > 0) {
       path = []
+      wish = null
       steer(input,length,WALK*seconds)
       state.walked += gap(was,state.player)
     } else if (path.length) {
@@ -119,30 +138,36 @@ export function createEngine(order:Order,mode:Mode):Engine {
     if (t.x !== seenFrom.x || t.y !== seenFrom.y) {
       seenFrom = t
       explore(grid,t,EXPLORE,known)
+      if (wish && known.has(key(wish.x,wish.y))) go(wish)
     }
   }
 
+  // Returns how much of this step the rider spent parked.
   function drive(seconds:number) {
-    if (state.target === null) return
-    follow(state.rider,ride,RIDE*seconds,to => { state.facing = heading(state.rider,to) },
+    if (state.target === null) return seconds
+    const left = follow(state.rider,ride,RIDE*seconds,to => { state.facing = heading(state.rider,to) },
       () => mark(state.scooterTrail,state.rider,TINY))
-    if (ride.length) return
+    if (ride.length) return 0
     state.stop = state.target
     state.target = null
     state.revision++
+    return left/RIDE
   }
 
-  const reachable = (s:Stop) => gap(state.player,s.pickup) <= REACH && clear(grid,state.player,s.pickup)
+  const reaches = (at:Point,s:Stop) => gap(at,s.pickup) <= REACH && clear(grid,at,s.pickup)
 
   function step(seconds:number,input:Point) {
+    const was = {...state.player}
     walk(input,seconds)
     state.cooldown = spend(state.cooldown,seconds)
     if (state.phase !== 'playing') return
-    drive(seconds)
+    const parked = drive(seconds)
     look()
     state.remaining = spend(state.remaining,seconds)
     const stop = find(state.stop)!
-    overlap = state.target === null && reachable(stop) && clear(grid,stop.pickup,state.rider) ? overlap+seconds : 0
+    // Only time that both have spent at the curb counts, not the whole step in which one arrives.
+    const together = state.target === null && reaches(was,stop) && reaches(state.player,stop)
+    overlap = together && clear(grid,stop.pickup,state.rider) ? overlap+parked : 0
     if (overlap >= HOLD-TINY) finish('won')
     else if (state.remaining === 0) finish('lost')
   }
@@ -154,17 +179,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
       const steps = Math.max(1,Math.ceil(seconds/STEP-TINY)), size = seconds/steps
       for (let i = 0; i < steps && !over(); i++) step(Math.min(size,state.remaining),input)
     },
-    // Routes only through tiles the player has seen, so a tap never solves the way around a wall.
-    walkTo(point) {
-      if (over()) return false
-      const found = route(grid,state.player,point,known)
-      if (!found) return false
-      const p = state.player, [here,next] = found
-      if (next) found[0] = next.y === here.y ? {x:p.x,y:here.y} : {x:here.x,y:p.y}
-      else found.unshift({x:here.x,y:p.y})
-      path = found
-      return true
-    },
+    walkTo: point => !over() && go(tileOf(point)),
     turn(to) {
       if (over() || state.target !== null) return false
       const edge = find(state.stop)!.edges.find(e => e.to === to)
@@ -204,7 +219,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
         items.slice().sort((a,b) => gap(state.player,at(a))-gap(state.player,at(b)))[0]
       const sign = near(signs.filter(s => gap(state.player,s) <= 2 && clear(grid,state.player,s,true)),s => s)
       const says = sign ? `The sign says ${sign.label}.` : ''
-      const curb = near(stops.filter(reachable),s => s.pickup)
+      const curb = near(stops.filter(s => reaches(state.player,s)),s => s.pickup)
       if (!curb) return says || 'Nothing to read here. Get closer to a sign or curb.'
       let found = 'No rider at this curb.'
       if (curb.id === state.target) found = 'Your rider is heading for this curb.'
