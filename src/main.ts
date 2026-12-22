@@ -5,7 +5,8 @@ import { createTitle } from './title'
 import { createEngine } from './engine'
 import { journey, themes } from './progress/levels'
 import { createView, selfie } from './art'
-import { play, mute } from './audio'
+import { play, mute, hornFrom, scooter, audioMode } from './audio'
+import { clear } from './engine/grid'
 import { streets } from './progress/streets'
 import { generatedOrders } from './world/generated'
 import { orders } from './world/orders'
@@ -205,8 +206,21 @@ function sound(){
 preferences()
 document.querySelector<HTMLButtonElement>('.sound')!.onclick=sound
 
+let runToggle=false
+const sprinting=()=>runToggle||keys.has('shift')
+function showSpeed(){
+  const active=sprinting()
+  button('run').setAttribute('aria-pressed',String(active))
+  button('run').classList.toggle('mint',active)
+}
+button('run').onclick=()=>{
+  runToggle=!runToggle
+  showSpeed()
+  canvas.focus({preventScroll:true})
+}
 function release(){
   keys.clear()
+  showSpeed()
   held=undefined
 }
 function close(){
@@ -219,6 +233,7 @@ function close(){
   if(phase==='street') canvas.focus({preventScroll:true})
 }
 function modal(title:string, html=''){
+  scooter(null)
   close()
   text('title',title)
   panel.innerHTML=html
@@ -249,6 +264,27 @@ function abandon(fn:()=>void){
   option('Keep playing',close,'mint')
   option('Leave delivery',fn)
 }
+function soundCheck(){
+  const mode=audioMode()
+  const subtitle=mode==='Headphones'?'Headphone spatial audio':mode==='Stereo'?'Stereo · Left and right':mode==='5.1'?'5.1 surround':'Audio unavailable'
+  modal('Sound check',`<small>${subtitle}</small>`)
+  if(!progress.preferences.sound)option('Enable sound',()=>{sound();soundCheck()},'gold')
+  else if(mode!=='Off'){
+    const pad=document.createElement('div')
+    pad.className='listen'
+    pad.innerHTML='<i aria-hidden="true">'+icon('sound')+'</i>'
+    for(const [side,x,y] of [['Front',0,-1],['Left',-1,0],['Right',1,0],['Back',0,1]] as const){
+      const b=option(side,()=>{
+        hornFrom(4*x,4*y,false)
+        for(const item of pad.querySelectorAll('button'))item.classList.toggle('gold',item===b)
+      })
+      b.dataset.speaker=side
+      pad.append(b)
+    }
+    panel.append(pad)
+  }
+  option('Back to pause',pause,'mint')
+}
 function pause(){
   if(phase!=='street') return
   modal('Paused')
@@ -265,6 +301,7 @@ function pause(){
   option('Districts',()=>abandon(districtsMenu))
   const volume=()=>progress.preferences.sound?'Sound on':'Sound off'
   const toggle=option(volume(),()=>{sound();toggle.textContent=volume()})
+  option('Sound check',soundCheck).id='listen'
   const motion=()=>progress.preferences.reducedMotion?'Motion reduced':'Motion follows device'
   const change=option(motion(),()=>{
     progress.setPreferences({reducedMotion:!progress.preferences.reducedMotion})
@@ -276,7 +313,7 @@ function pause(){
 button('pause').onclick=pause
 button('back').onclick=showMenu
 button('help').onclick=()=>{
-  modal('Find your rider',`<p>You’re wearing mint. The orange pin marks the wall, not the rider. Walk with WASD, arrows or a tap. Hold near an edge to keep moving. Rotate the 3D street with Z and X or the curved arrows.</p>
+  modal('Find your rider',`<p>You’re wearing mint. The orange pin marks the wall, not the rider. Walk with WASD, arrows or a tap. Hold Shift or tap Run to speed up. Hold an edge to keep moving. Rotate the 3D street with Z and X or the curved arrows.</p>
   <p>Honk (H) through walls. Ask about a sign (Q) or guide the scooter (G) one turn at a time. Enter opens typing. Use V for voice when connected.</p>
   <p>Each successful call costs 2 seconds. Meet the stopped scooter on the same curb. Inspect (E) reads nearby signs. Escape pauses.</p>
   <p>Earn stamps for delivery, beating par and using at most one call without inspecting an empty curb.</p>`)
@@ -346,6 +383,7 @@ button('daily').onclick=()=>{
 }
 function begin(order:Order, mode:Mode='quick', date='', level=false){
   chapter=level
+  runToggle=false
   close()
   engine=createEngine(order,mode)
   day=date
@@ -359,7 +397,7 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   const street=generatedOrders.indexOf(order)+1
   text('mode',street?'Street '+street:chapter?'Level '+(orders.indexOf(order)+1):mode==='daily'?'Daily · '+day:'Quick search')
   text('district',order.map.name)
-  text('hint',matchMedia('(pointer: coarse)').matches?'Tap a street or hold an edge':'Walk with arrows or click the street')
+  text('hint',matchMedia('(pointer: coarse)').matches?'Tap to walk · Run for speed':'WASD / arrows · Hold Shift to run')
   button('receipt').textContent='Clues'
   button('receipt').insertAdjacentHTML('afterbegin',icon('receipt'))
   text('share','Copy result')
@@ -388,6 +426,7 @@ button('share').onclick=async()=>{
 const callCount = (n:number)=>n+(n===1?' call':' calls')
 function finish(){
   phase='result'
+  scooter(null)
   el('orbit').hidden=true
   release()
   const s=engine.state
@@ -423,11 +462,22 @@ function say(message:string, source='Rider'){
   text('channel',source)
   text('message',message)
 }
+function ear(){
+  const {order,player,rider}=engine.state
+  const offset={x:rider.x-player.x,y:rider.y-player.y}
+  const {x:dx,y:dy}=canvas===spatial?depth!.listener(offset):offset
+  return {dx,dy,blocked:!clear(order.map.grid,player,rider)}
+}
 function horn(){
   const before=engine.state.horns
   const caption=engine.honk()
-  say(canvas===spatial?depth!.side(caption):caption,'Horn')
-  if(engine.state.horns!==before)play('horn')
+  if(engine.state.horns===before)say(caption,'Horn')
+  else {
+    const {dx,dy,blocked}=ear()
+    hornFrom(dx,dy,blocked)
+    const side=Math.abs(dx)>=Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'bottom':'top')
+    say(caption.replace(/towards the (top|bottom|left|right)\./,'towards the '+side+'.'),'Horn')
+  }
   update()
 }
 button('horn').onclick=()=>{horn();canvas.focus({preventScroll:true})}
@@ -503,6 +553,11 @@ window.addEventListener('keydown',e=>{
   if(phase==='home'&&key==='enter'&&e.target===document.body){e.preventDefault();begin(intro);return}
   if(phase==='result'&&key==='r')return retry()
   if(phase!=='street')return
+  if(key==='shift'){
+    keys.add(key)
+    showSpeed()
+    return
+  }
   if(movement.includes(key)){
     e.preventDefault()
     keys.add(key)
@@ -515,7 +570,11 @@ window.addEventListener('keydown',e=>{
   }
   if(Object.hasOwn(action,key)){e.preventDefault();action[key]()}
 })
-window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
+window.addEventListener('keyup',e=>{
+  const key=e.key.toLowerCase()
+  keys.delete(key)
+  if(key==='shift')showSpeed()
+})
 window.addEventListener('blur',release)
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&phase==='street')pause()
@@ -557,11 +616,12 @@ function frame(ms:number){
     const s=engine.state
     if(phase==='street'){
       let input={x:down('d','arrowright')-down('a','arrowleft'),y:down('s','arrowdown')-down('w','arrowup')}
-      if(held && ms-held.since>260 && !keys.size)input=edge(held)
+      if(held && ms-held.since>260 && !input.x && !input.y)input=edge(held)
       const before=s.remaining, target=s.target, horns=s.cooldown
       // A long frame must not turn one held key into an uncontrolled walk.
       if(dt>1.5 && s.phase==='playing'){pause();requestAnimationFrame(frame);return}
-      engine.tick(dt,canvas===spatial?depth!.direction(input):input)
+      engine.tick(dt,canvas===spatial?depth!.direction(input):input,sprinting())
+      if(target||s.target)scooter(s.target?ear():null)
       nearest=Math.min(nearest,Math.hypot(s.player.x-s.rider.x,s.player.y-s.rider.y))
       if(s.walked-stepAt>=1.35){play('step');stepAt=s.walked}
       if(target && !s.target){

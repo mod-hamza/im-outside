@@ -95,3 +95,20 @@
 .extra canvas{width:100%;align-self:center;image-rendering:pixelated;border:2px solid #676391;border-radius:4px}
 .extra button span{color:var(--gold);letter-spacing:-1px}
 @media(max-width:900px){.spatial .ticket .line{height:44px}.spatial #receipt{margin-top:0}}
+.listen{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center;text-align:center;padding:14px 0}
+.listen button{font-size:16px;padding-inline:3px}
+.listen i{grid-area:2/2;color:var(--mint);font-size:38px}
+.listen [data-speaker=Front]{grid-area:1/2}
+.listen [data-speaker=Left]{grid-area:2/1}
+.listen [data-speaker=Right]{grid-area:2/3}
+.listen [data-speaker=Back]{grid-area:3/2}
+.spatial #actions{grid-template-columns:repeat(5,minmax(0,1fr))}
+#run[aria-pressed=true] svg{transform:skewX(-10deg)}
+@media(max-width:900px),(max-aspect-ratio:1/1){
+ #actions{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #actions button,.spatial #actions button{font-size:clamp(12px,3.5vw,14px);padding-inline:0}
+}
+@media(min-width:901px) and (min-aspect-ratio:1/1),(orientation:landscape) and (max-height:560px){
+ #game:not(.spatial) #actions{grid-template-columns:1fr 1fr}
+ #game:not(.spatial) #run{grid-column:1/-1;grid-row:3}
+}

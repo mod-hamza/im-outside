@@ -152,7 +152,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
     lastX=x
     lastZ=z
     player.root.position.set(x,0,z)
-    player.stride(s.walked,moving && !calm,calm ? 0 : ms)
+    player.stride(s.walked,moving && !calm,calm ? 0 : ms,s.running)
     rider.root.visible=s.visible || over
     rider.root.position.set(s.rider.x,0,s.rider.y)
     rider.root.rotation.y={S:0,N:Math.PI,W:-Math.PI/2,E:Math.PI/2}[s.facing]
@@ -170,7 +170,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
 
     if (s.horns>horns) {
       heard=ms
-      const ax=s.rider.x-x, az=s.rider.y-z
+      const {x:ax,y:az}=compass.listener({x:s.rider.x-x,y:s.rider.y-z})
       const nearby=Math.hypot(ax,az)<5
       hornX=!nearby && Math.abs(ax)>=Math.abs(az) ? Math.sign(ax) : 0
       hornZ=!nearby && !hornX ? Math.sign(az) : 0
@@ -182,7 +182,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       if (!ring.visible) continue
       if (hornX || hornZ) {
         // Only a broad screen edge. A horn never pinpoints a hidden stop.
-        const side=compass.direction({x:hornX,y:-hornZ})
+        const side={x:hornX,y:-hornZ}
         camera.updateMatrixWorld()
         ring.position.set(side.x,side.y,.875).unproject(camera)
         ring.quaternion.copy(camera.quaternion)
@@ -213,7 +213,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
 
   const view:DepthView = {
     draw,tile,
-    orbit: delta => compass.orbit(delta),
+    orbit: delta => { compass.orbit(delta); heard=-Infinity },
     direction: input => compass.direction(input),
     listener: offset => compass.listener(offset),
     side: caption => compass.side(caption),
