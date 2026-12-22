@@ -46,8 +46,8 @@
         <button id="pause" aria-label="Pause" data-icon="pause"></button>
       </header>
       <div class="field">
-        <canvas id="street" width="320" height="256" tabindex="0" aria-label="Neighbourhood. Walk with arrows or WASD. Tap a street to walk."></canvas>
-        <canvas id="depth" hidden tabindex="0" aria-label="3D street. Use arrows or tap to walk. Rotate with Z and X."></canvas>
+        <canvas id="street" width="320" height="256" tabindex="0" aria-label="Neighbourhood. Walk with arrows or WASD. Tap a street to walk. Hold Shift to run."></canvas>
+        <canvas id="depth" hidden tabindex="0" aria-label="3D street. Use arrows or tap to walk. Hold Shift to run. Rotate with Z and X."></canvas>
         <div id="orbit" hidden>
           <button id="ccw" aria-label="Rotate left" title="Rotate left (Z)">↶</button>
           <button id="cw" aria-label="Rotate right" title="Rotate right (X)">↷</button>
@@ -65,6 +65,7 @@
           <button id="call" class="mint" data-icon="call">Call <kbd>↵</kbd></button>
           <button id="horn" class="gold" data-icon="horn">Honk <kbd>H</kbd></button>
           <button id="guide" data-icon="turn">Guide <kbd>G</kbd></button>
+          <button id="run" data-icon="run" aria-pressed="false" aria-keyshortcuts="Shift" title="Hold Shift or tap to toggle running">Run <kbd>Shift</kbd></button>
           <button id="inspect" data-icon="search">Inspect <kbd>E</kbd></button>
         </div>
         <div class="tips">Move with WASD, arrows or a tap. Ask for a landmark or guide the rider one turn at a time. Meet at the same curb.</div>
