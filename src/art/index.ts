@@ -52,15 +52,19 @@ export function createView(canvas:HTMLCanvasElement):View {
   // After the handoff the camera pulls back to show the whole detour.
   function replay(s:Run,ms:number) {
     const part = calm.matches ? 1 : Math.min(1,(ms-ended-(s.phase==='won' ? 1100 : 500))/1800)
-    scale = Math.min(canvas.width/street.width,canvas.height/street.height)
-    cam.x = Math.round((street.width-canvas.width/scale)/2); cam.y = Math.round((street.height-canvas.height/scale)/2)
+    const from = s.order.map.stops.find(stop => stop.id===s.order.start)!
+    const points = [...s.trail,...s.scooterTrail,...s.shortest,s.order.spawn,from.at], xs = points.map(p => p.x*T+8), ys = points.map(p => p.y*T+8)
+    const left = Math.min(...xs)-48, right = Math.max(...xs)+48, top = Math.min(...ys)-64, bottom = Math.max(...ys)+48
+    scale = Math.min(1,canvas.width/(right-left),canvas.height/(bottom-top))
+    const w = canvas.width/scale, h = canvas.height/scale
+    cam.x = clamp((left+right-w)/2,street.width-w); cam.y = clamp((top+bottom-h)/2,street.height-h)
     box(0,0,canvas.width,canvas.height,ink)
     c.save(); c.scale(scale,scale); c.translate(-cam.x,-cam.y); c.imageSmoothingEnabled = true
-    c.drawImage(street.ground,0,0); box(0,0,street.width,street.height,'#1720398c')
+    c.drawImage(street.ground,0,0); box(0,0,street.width,street.height,'#17203966')
     path(s.shortest,cream,4,[4,8],part)
     path(s.scooterTrail,ink,9,[],part,-3); path(s.scooterTrail,'#ff7847',5,[],part,-3)
     path(s.trail,ink,9,[],part,3); path(s.trail,'#69e2b1',5,[],part,3)
-    const from = s.order.map.stops.find(stop => stop.id===s.order.start)!, home = middle(from.at)
+    const home = middle(from.at)
     c.imageSmoothingEnabled = false
     const p = middle(s.order.spawn), twice = (x:number,y:number,draw:() => void) => { c.save(); c.translate(x,y); c.scale(1.5,1.5); draw(); c.restore() }
     twice(home.x,home.y,() => rider(b,0,0,from.facing,false,0,false)); twice(p.x,p.y+4,() => customer(b,0,0,'S',0))
@@ -114,7 +118,7 @@ export function createView(canvas:HTMLCanvasElement):View {
         box(p.x,p.y,5,3,'#5a6488'); box(p.x+4,p.y-2+peck*2,2,2,'#7d8cc4'); box(p.x+6,p.y-1+peck*2,1,1,'#ffd35a'); box(p.x+2,p.y+3,1,1,'#ff9d9d')
       }
       // The wrong pin lands on the wall. It never follows the rider.
-      const spot = middle(s.order.map.pin)
+      const spot = middle(street.pin)
       if (seen(spot)) pin(b,spot.x,spot.y-14-(still ? 0 : Math.round(Math.sin(ms/420)*2)))
       disc(me.x,me.y-6,13,'#fff2d816'); disc(me.x,me.y-6,9,'#fff2d81c')
       const moving = ms-moved<110, stride = still || !moving ? 0 : Math.floor(travelled*2.6)%4

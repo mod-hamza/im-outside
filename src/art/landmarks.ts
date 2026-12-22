@@ -47,6 +47,14 @@ const icons: Record<string, Draw> = {
     for (const [i,j,r] of [[-8,-18,8],[8,-18,8],[0,-26,9]]) disc(x+i,y+j,r,'#2f7d62')
     disc(x-3,y-28,5,'#4faf7c'); disc(x-10,y-20,3,'#4faf7c'); disc(x+7,y-20,3,'#4faf7c')
   },
+  palm({box,disc},x,y) {
+    for (let i=0;i<22;i++) { const bend = Math.round(Math.sin(i/9)*3); box(x-3+bend,y-i-1,6,1,ink); box(x-2+bend,y-i-1,4,1,i%4 ? '#a8714e' : '#80533f') }
+    for (const edge of [1,0]) for (const [dx,dy] of [[-1,-.35],[1,-.35],[-1,.25],[1,.25],[-.45,-.9],[.5,-.9]]) for (let i=0;i<16;i++) {
+      const fx = x+2+dx*i, fy = y-24+dy*i+i*i/22, h = i>12 ? 2 : 4
+      if (edge) box(fx-1,fy-1,4,h+2,ink); else box(fx,fy,2,h,i%3 ? '#4faf7c' : '#2f7d62')
+    }
+    disc(x+1,y-21,2,'#d99a3c'); disc(x+5,y-20,2,'#d99a3c')
+  },
   clock({box,disc},x,y) {
     box(x-2,y-4,5,4,ink); disc(x,y-14,12,ink); disc(x,y-14,10,cream)
     for (const [i,j] of [[0,-9],[0,9],[-9,0],[9,0]]) box(x+i,y-14+j,1,1,ink)
@@ -98,7 +106,7 @@ const icons: Record<string, Draw> = {
     box(x-19,y-7,4,7,steel); box(x+16,y-7,4,7,steel)
   }
 }
-export const iconNames = Object.keys(icons)
+export const iconNames = Object.keys(icons).filter(name => name!=='palm')
 
 function board({box,text}:Brush,label:string,x:number,y:number) {
   const w = textWidth(label)+8
@@ -131,7 +139,7 @@ function gate({box,text}:Brush,number:string,x:number,y:number) {
 export type Place = { x:number; y:number; icon:string; label:string; tea:boolean; compact:boolean }
 /** Paints one landmark standing on (x, y). Returns where steam rises, if it has a kettle or grill. */
 export function landmark(b:Brush,{x,y,icon,label,tea,compact}:Place): { x:number; y:number } | null {
-  const draw = icons[icon], numbered = /\b(?:gate|exit|door)\s+(\w)\b/i.exec(label)
+  const draw = icons[icon==='tree' && /palm/i.test(label) ? 'palm' : icon], numbered = /\b(?:gate|exit|door)\s+(\w)\b/i.exec(label)
   if (compact || (!draw && !numbered)) {
     b.box(x-2,y-10,4,10,ink); board(b,label,x,y-13); draw?.(b,x,y-13)
     return icon==='cart' ? {x,y:y-33} : null
@@ -140,12 +148,17 @@ export function landmark(b:Brush,{x,y,icon,label,tea,compact}:Place): { x:number
     gate(b,numbered[1],x-22,y)
     x += 18
   }
-  if (['tree','bus','cart','bridge'].includes(icon)) {
-    draw(b,x,y-12); board(b,label,x,y-12)
-    return icon==='cart' ? {x,y:y-34} : null
+  const cart = /\bcart\b/i.test(label), market = icon==='cart' && !cart
+  if (cart || ['tree','bus','bridge'].includes(icon)) {
+    if (cart) icons.cart(b,x,y-12)
+    if (icon!=='cart') draw(b,x,y-(cart ? 42 : 12))
+    board(b,label,x,y-12)
+    const number = icon==='bridge' && /\d/.exec(label)
+    if (number) { b.box(x-10,y-58,21,22,ink); b.box(x-9,y-57,19,20,'#ffd35a'); b.text(number[0],x,y-53,ink,2) }
+    return cart ? {x:x-4,y:y-32} : null
   }
   shop(b,x,y,{bread:'#e8a04c',cross:'#2f9a78',clock:'#8673c9',bike:'#4f8fd6',laundry:'#6cb8d9',news:'#5a6488'}[icon] ?? '#d9574a',tea)
-  draw?.(b,x,y-(numbered ? 30 : 40))
-  if (!numbered) board(b,label,x,y-41)
+  if (!market) draw?.(b,x,y-(numbered ? 30 : 38))
+  if (!numbered) board(b,label,x,y-39)
   return tea ? {x:x-9,y:y-20} : null
 }

@@ -10,7 +10,7 @@ const paints = [
   {wall:'#edc06e',shade:'#c99350',trim:'#7c4a5c',roof:'#7a6391'}, {wall:'#dba0a4',shade:'#b57984',trim:'#fff2d8',roof:'#5f7a8c'}
 ]
 type Lot = { x:number; y:number; w:number; h:number }
-export type Street = { ground:HTMLCanvasElement; over:HTMLCanvasElement; steam:Point[]; laundry:Point[]; birds:Point[]; width:number; height:number }
+export type Street = { ground:HTMLCanvasElement; over:HTMLCanvasElement; steam:Point[]; laundry:Point[]; birds:Point[]; pin:Point; width:number; height:number }
 
 /** Splits building cells into house-sized lots so a plain grid still reads as a neighbourhood. */
 export function lots(grid:string[]):Lot[] {
@@ -152,6 +152,25 @@ function wall({box}:Brush,over:Brush,grid:string[],x:number,y:number) {
   }
 }
 
+/** A wide barrier is a railway: fenced edges, rails and parked trains that explain why nobody can see across. */
+function railway({box,disc}:Brush,x:number,y:number,w:number,h:number) {
+  const px = x*T, py = y*T, W = w*T, H = h*T
+  box(px,py,W,H-T,'#5d5570')
+  for (let i=0;i<W*H/60;i++) box(px+noise(i,x,60)*(W-2),py+noise(i,y,61)*(H-T-2),2,1,i%2 ? '#736a86' : '#484260')
+  for (let track=0;track<2;track++) {
+    const ty = py+12+track*(H-T-10)/2
+    for (let i=2;i<W-4;i+=7) box(px+i,ty,4,18,'#7a5560')
+    for (const j of [3,13]) { box(px,ty+j,W,2,'#a9b7cf'); box(px,ty+j+2,W,1,ink) }
+    const cars = Math.floor((W-40)/72)
+    for (let i=0;i<cars;i++) {
+      const cx = px+14+track*12+i*72, body = track ? '#f8dfb4' : '#69a9b8'
+      box(cx,ty-12,70,29,ink); box(cx+1,ty-11,68,8,'#d7dff0'); box(cx+1,ty-4,68,17,body); box(cx+1,ty+7,68,3,track ? '#ff7847' : '#ffd35a')
+      for (let k=0;k<7;k++) if (k===3) { box(cx+4+k*9,ty-3,8,16,ink); box(cx+5+k*9,ty-2,3,14,'#8c9bc9'); box(cx+9+k*9,ty-2,2,14,'#8c9bc9') } else { box(cx+4+k*9,ty-2,7,7,ink); box(cx+5+k*9,ty-1,5,5,noise(i,k,62)>.4 ? '#ffcf73' : '#3a4470') }
+      box(cx+20,ty-10,14,3,'#a9b7cf'); disc(cx+10,ty+15,2,ink); disc(cx+58,ty+15,2,ink)
+    }
+  }
+}
+
 function lamp({box,disc}:Brush,x:number,y:number) {
   for (const [r,a] of [[30,'12'],[22,'16'],[13,'1c']] as const) disc(x,y+10,r,'#ffd35a'+a)
   box(x-1,y-24,2,26,ink); box(x-2,y,4,2,ink); box(x-4,y-28,8,5,ink); box(x-3,y-26,6,3,'#ffe48e')
@@ -162,6 +181,7 @@ export function paintStreet(order:Order):Street {
   const map:District = order.map, {grid} = map, width = grid[0].length*T, height = grid.length*T
   const make = () => Object.assign(document.createElement('canvas'),{width,height})
   const ground = make(), over = make(), b = brush(ground.getContext('2d')!), o = brush(over.getContext('2d')!)
+  const mood = {bazaar:['#7a2f6e30','#4a1f6a26'],platform:['#1f4f8c38','#1f3f7c26']}[map.id] ?? ['#4a3f8c2b','#3b2f7a1c']
   const steam:Point[] = [], laundry:Point[] = [], birds:Point[] = [], icons = new Set(map.signs.map(s => s.icon))
   const cell = (x:number,y:number) => grid[y]?.[x] ?? 'X', solid = (x:number,y:number) => 'X#'.includes(cell(x,y))
   grid.forEach((row,y) => [...row].forEach((tile,x) => {
@@ -179,18 +199,22 @@ export function paintStreet(order:Order):Street {
     if (solid(x-1,y)) b.box(x*T,y*T,3,T,'#2b235044')
     if (tile==='.' && noise(x,y,50)>.975) birds.push({x:x*T+4,y:y*T+10})
   }))
-  b.c.fillStyle = '#4a3f8c2b'; b.c.fillRect(0,0,width,height)
+  b.c.fillStyle = mood[0]; b.c.fillRect(0,0,width,height)
   for (const lot of lots(grid).sort((a,z) => a.y-z.y)) house(b,lot,icons,laundry)
-  b.c.fillStyle = '#3b2f7a1c'; b.c.fillRect(0,0,width,height)
-  grid.forEach((row,y) => [...row].forEach((tile,x) => { if (tile==='#') wall(b,o,grid,x,y) }))
-  const run = (x:number,y:number,dx:number,dy:number) => { let n = 0; while (grid[y+dy*n]?.[x+dx*n]==='X') n++; return n }
+  b.c.fillStyle = mood[1]; b.c.fillRect(0,0,width,height)
+  const run = (x:number,y:number,dx:number,dy:number,tile='X') => { let n = 0; while (grid[y+dy*n]?.[x+dx*n]===tile) n++; return n }
+  const wide = (x:number,y:number) => cell(x,y)==='#' && run(x,y,0,-1,'#')+run(x,y,0,1,'#')-1>=4 && run(x,y,-1,0,'#')+run(x,y,1,0,'#')-1>=4
+  grid.forEach((row,y) => [...row].forEach((tile,x) => {
+    if (tile==='#' && wide(x,y) && !wide(x-1,y) && !wide(x,y-1)) railway(b,x,y,run(x,y,1,0,'#'),run(x,y,0,1,'#'))
+  }))
+  grid.forEach((row,y) => [...row].forEach((tile,x) => { if (tile==='#' && (!wide(x,y) || !wide(x,y-1) || !wide(x,y+1))) wall(b,o,grid,x,y) }))
   const placed = [...map.signs].sort((a,z) => a.y-z.y).map(sign => {
     const near = map.stops.reduce((a,s) => Math.abs(s.at.x-sign.x)+Math.abs(s.at.y-sign.y) < Math.abs(a.at.x-sign.x)+Math.abs(a.at.y-sign.y) ? s : a)
     // Hang signs on the facade above, then the block below, then either side.
-    const [dx,dy] = [[0,0],[0,-1],[0,1],[-1,0],[1,0],[0,-2],[0,2]].find(([i,j]) => cell(sign.x+i,sign.y+j)==='X') ?? [0,0]
-    const x = sign.x+dx, y = sign.y+dy, up = run(x,y,0,-1), down = run(x,y,0,1), wide = run(x,y,-1,0)+run(x,y,1,0)-1
-    const roomy = Math.max(up,down)>=3 && wide>=4, below = down>1 && up<3
-    const base = below ? (y-up+1)*T+Math.min(66,(up+down-1)*T-4) : (y+1)*T
+    const [dx,dy] = [[0,0],[0,-1],[0,1],[-1,0],[1,0],[0,-2],[0,2]].find(([i,j]) => cell(sign.x+i,sign.y+j)==='X' || wide(sign.x+i,sign.y+j)) ?? [0,0]
+    const y = sign.y+dy, x = sign.x+dx*(dx && cell(sign.x+dx*2,y)==='X' ? 2 : 1), rail = wide(x,y), up = run(x,y,0,-1), down = run(x,y,0,1), across = run(x,y,-1,0)+run(x,y,1,0)-1
+    const roomy = Math.max(up,down)>=3 && across>=4, below = down>1 && up<3
+    const base = rail && cell(x,y-1)!=='#' ? y*T+31 : below ? (y-up+1)*T+Math.min(68,(up+down-1)*T-4) : (y+1)*T
     return {sign,x,top:(y-up+1)*T,below:below && roomy,base:base-1,compact:!roomy,tea:/\btea\b/i.test(near.facts.beside)}
   })
   const lamps = new Set<string>()
@@ -198,6 +222,11 @@ export function paintStreet(order:Order):Street {
     if (tile==='.' && cell(x,y-1)==='X' && x%8===3 && placed.every(p => Math.abs(p.x-x)>3)) lamps.add(`${x},${y}`)
   }))
   for (const key of lamps) { const [x,y] = key.split(',').map(Number); lamp(b,x*T+8,y*T+2) }
+  if (map.id==='bazaar') grid.forEach((row,y) => [...row].forEach((tile,x) => {
+    if (tile!=='.' || cell(x,y-1)!=='X') return
+    b.box(x*T,y*T-17,T,1,ink)
+    for (let i=0;i<2;i++) { const color = ['#ffd35a','#ff9d9d','#69e2b1'][(x*2+i)%3]; b.disc(x*T+4+i*8,y*T-14,3,color+'33'); b.box(x*T+3+i*8,y*T-16,3,4,color) }
+  }))
   for (const {sign,x,base,compact,tea,below,top} of placed) {
     // A gate south of the path sits in its own railed court, so it does not look like a rooftop.
     if (below) {
@@ -211,5 +240,9 @@ export function paintStreet(order:Order):Street {
     const puff = landmark(b,{x:x*T+8,y:base,icon:sign.icon,label:sign.label,tea,compact})
     if (puff) steam.push(puff)
   }
-  return {ground,over,steam,laundry,birds,width,height}
+  // Nothing decorative may cover a clue, so laundry and the pin make room for signs.
+  const clear = (p:Point) => placed.every(l => Math.abs(l.x*T+8-p.x-13)>50 || p.y<l.base-84 || p.y>l.base)
+  const crowded = placed.some(l => Math.abs(l.x-map.pin.x)<2 && Math.abs(l.base/T-map.pin.y)<4 && wide(map.pin.x,map.pin.y))
+  const pin = {x:map.pin.x-(crowded ? 3 : 0),y:map.pin.y}
+  return {ground,over,steam,laundry:laundry.filter(clear),birds,pin,width,height}
 }
