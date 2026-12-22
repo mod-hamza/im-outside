@@ -8,10 +8,12 @@ const clamp = (n:number,most:number) => most<0 ? Math.round(most/2) : Math.max(0
 
 export function createView(canvas:HTMLCanvasElement):View {
   const c = canvas.getContext('2d')!, b = brush(c), {box,disc} = b
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const system = window.matchMedia('(prefers-reduced-motion: reduce)')
+  const calm = () => system.matches || document.documentElement.dataset.motion==='reduce'
   let map:District|null = null, street:Street, run:Run|null = null, scale = 1
   const cam = {x:0,y:0}, last = {x:0,y:0}
   let facing:Facing = 'S', moved = -1e9, travelled = 0, horns = 0, heard = -1e9, ended = 0
+  let from:'near'|'left'|'right'|'top'|'bottom' = 'near', faint = false
 
   // Match the CSS box when it has its own shape. Otherwise keep 20 × 16 tiles.
   function fit() {
@@ -36,7 +38,12 @@ export function createView(canvas:HTMLCanvasElement):View {
       facing = Math.abs(dx)>Math.abs(dy) ? dx>0 ? 'E' : 'W' : dy>0 ? 'S' : 'N'
       moved = ms; travelled += far; Object.assign(last,next.player)
     }
-    if (next.horns>horns) heard = ms
+    if (next.horns>horns) {
+      // Same bands and sides as the caption, fixed when the horn sounds so walking cannot move it.
+      const rx = next.rider.x-next.player.x, ry = next.rider.y-next.player.y, gap = Math.hypot(rx,ry)
+      heard = ms; faint = gap>12
+      from = gap<5 ? 'near' : Math.abs(rx)>=Math.abs(ry) ? rx>0 ? 'right' : 'left' : ry>0 ? 'bottom' : 'top'
+    }
     horns = next.horns
     if (next.phase==='won' || next.phase==='lost') ended ||= ms
     else ended = 0
@@ -51,7 +58,7 @@ export function createView(canvas:HTMLCanvasElement):View {
 
   // After the handoff the camera pulls back to show the whole detour.
   function replay(s:Run,ms:number) {
-    const part = calm.matches ? 1 : Math.min(1,(ms-ended-(s.phase==='won' ? 1100 : 500))/1800)
+    const part = calm() ? 1 : Math.min(1,(ms-ended-(s.phase==='won' ? 1100 : 500))/1800)
     const from = s.order.map.stops.find(stop => stop.id===s.order.start)!
     const points = [...s.trail,...s.scooterTrail,...s.shortest,s.order.spawn,from.at], xs = points.map(p => p.x*T+8), ys = points.map(p => p.y*T+8)
     const left = Math.min(...xs)-48, right = Math.max(...xs)+48, top = Math.min(...ys)-64, bottom = Math.max(...ys)+48
@@ -81,13 +88,15 @@ export function createView(canvas:HTMLCanvasElement):View {
   function ripple(s:Run,ms:number) {
     const age = ms-heard
     if (age>900 || age<0) return
-    const dx = s.rider.x-s.player.x, near = Math.hypot(dx,s.rider.y-s.player.y)<5, me = middle(s.player)
-    const x = near ? me.x-cam.x : dx<0 ? 0 : canvas.width, y = near ? me.y-cam.y-12 : canvas.height/2
-    c.save(); c.lineWidth = 3
+    const near = from==='near', me = middle(s.player), w = canvas.width, h = canvas.height
+    const x = near ? me.x-cam.x : from==='left' ? 0 : from==='right' ? w : w/2
+    const y = near ? me.y-cam.y-12 : from==='top' ? 0 : from==='bottom' ? h : h/2
+    const still = calm()
+    c.save(); c.lineWidth = faint ? 2 : 3
     for (let i=0;i<3;i++) {
-      const r = (calm.matches ? 12+i*14 : age/9-i*16)+(near ? 6 : 20)
+      const r = (still ? 12+i*14 : age/9-i*16)+(near ? 6 : 20)
       if (r<=0) continue
-      c.strokeStyle = i%2 ? cream : '#ffd35a'; c.globalAlpha = Math.max(0,1-age/900)
+      c.strokeStyle = i%2 ? cream : '#ffd35a'; c.globalAlpha = (still ? 1 : 1-age/900)*(faint ? .6 : 1)
       c.beginPath(); c.arc(x,y,r*(near ? .7 : 1.1),0,Math.PI*2); c.stroke()
     }
     c.restore()
@@ -97,7 +106,7 @@ export function createView(canvas:HTMLCanvasElement):View {
     draw(s,ms) {
       watch(s,ms)
       c.imageSmoothingEnabled = false
-      const still = calm.matches, handoff = ended ? ms-ended : 0
+      const still = calm(), handoff = ended ? ms-ended : 0
       if (ended && (still || handoff>(s.phase==='won' ? 1100 : 500))) return replay(s,ms)
       scale = 1
       const me = middle(s.player), them = middle(s.rider), w = canvas.width, h = canvas.height
