@@ -6,10 +6,13 @@ import { mute } from '../audio'
 import type { Decision, Run, Slot } from '../shared'
 
 export const questions:Record<Slot,string> = {
-  above:'Above?', across:'Across?', beside:'Beside?', sound:'Sounds?', facing:'Facing?'
+  above:'What’s above you?', across:'What’s across from you?', beside:'What’s next to you?',
+  sound:'What do you hear?', facing:'Which way are you facing?'
 }
+export const questionIcons:Record<Slot,string> = {above:'up',beside:'search',across:'map',sound:'sound',facing:'turn'}
 export type Link = { draft:string, live:boolean, attempts:number }
 type Action = (d:Decision, live:boolean)=>void
+type Focus = 'guide'|'text'|'mic'|'ask'
 
 // The static build never asks for microphone access. A failed status check leaves
 // the instant controls usable even if the browser started without a connection.
@@ -21,10 +24,9 @@ export async function connected() {
   } catch { return false }
 }
 
-export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
-  commit:Action, focus:'guide'|'text'|'mic'|'ask', photo:()=>void) {
+// The two modes do different things. Only an explicit Guide shows road exits.
+function guide(panel:HTMLElement, s:Run, choose:(d:Decision)=>void, reopen:(next:Focus)=>void) {
   const stop = s.order.map.stops.find(p=>p.id===s.stop)!
-  const cap = s.mode==='daily' ? 1 : 2
   const positions={left:0,straight:1,back:2,right:3}
   const turns = stop.edges.map((edge,i)=>({edge,i,dir:relativeTurn(edge,s.facing)}))
     .sort((a,b)=>positions[a.dir]-positions[b.dir]).map(({edge,i,dir})=>{
@@ -32,27 +34,46 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
     return `<button data-turn="${i}" data-dir="${dir}">
       <span>${edge.sign}</span> <strong>${turn}</strong></button>`
   })
-  const tools={above:'up',beside:'search',across:'map',sound:'sound',facing:'turn'}
   panel.innerHTML = `
-    <small>Paused · −2 s per call</small>
+    <small>Choose a meeting spot · −2 s</small>
     <div class="turns">${turns.join('')}</div>
-    <div class="pair"><button id="photo" class="mint">${icon('camera')} Photo</button><button id="stay">${icon('pause')} Stay</button></div>
-    <button id="moreCall" hidden>${icon('call')} Call instead</button>
-    <div class="quick">${Object.entries(questions).map(([key,label])=>`<button data-ask="${key}">${icon(tools[key as Slot])}${label}</button>`).join('')}<button id="beep">${icon('horn')}Honk</button></div>
-    <form><input type="text" autocomplete="off" maxlength="140" aria-label="Message to rider" placeholder="Try “turn right”"><button class="gold">Send</button></form>
-    <div class="line"><button id="mic">Voice</button><span id="notice" role="status"></span></div>
-    <div class="disclosure"></div>`
+    <div class="pair choices">
+      <button id="stay">${icon('pause')} Wait · Free</button>
+      <button id="moreCall" class="mint">${icon('call')} Ask for a clue</button>
+    </div>`
   panel.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach(b=>{
     const dest=stop.edges[Number(b.dataset.turn)].to
     b.prepend(badge(s.order.map,dest))
+    b.onclick=()=>choose({action:'call',to:dest})
   })
-  const more=panel.querySelector<HTMLButtonElement>('#moreCall')!
-  const reveal=(expanded:boolean)=>{
-    more.hidden=expanded
-    panel.querySelectorAll<HTMLElement>('.quick,form,.line,.disclosure').forEach(el=>el.hidden=!expanded)
-  }
-  reveal(focus!=='guide')
-  more.onclick=()=>{reveal(true);panel.querySelector<HTMLButtonElement>('[data-ask]')!.focus()}
+  panel.querySelector<HTMLButtonElement>('#stay')!.onclick=()=>choose({action:'hold'})
+  panel.querySelector<HTMLButtonElement>('#moreCall')!.onclick=()=>reopen('ask')
+  panel.querySelector<HTMLButtonElement>('[data-turn]')!.focus()
+  return { close(){ /* No recording or request in Guide. */ }, toggle(){reopen('mic')} }
+}
+
+export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
+  commit:Action, focus:Focus, photo:()=>void, reopen:(next:Focus)=>void) {
+  if(focus==='guide')return guide(panel,s,decision=>{
+    link.draft=''
+    commit(decision,false)
+  },reopen)
+  const stop = s.order.map.stops.find(p=>p.id===s.stop)!
+  const cap = s.mode==='daily' ? 1 : 2
+  panel.innerHTML = `
+    <small>Paused · ${s.mode==='daily'?'1 call only · ':''}−2 s per call</small>
+    <div class="quick">
+      <button id="photo" class="mint">${icon('camera')} Get a photo</button>
+      ${Object.entries(questions).map(([key,label])=>`<button data-ask="${key}">${icon(questionIcons[key as Slot])}${label}</button>`).join('')}
+    </div>
+    <form><input type="text" autocomplete="off" maxlength="140" aria-label="Message to rider" placeholder="Message your rider"><button class="gold">Send</button></form>
+    <div class="line"><button id="mic">Voice</button><span id="notice" role="status"></span></div>
+    <div class="disclosure"></div>
+    <div class="pair choices">
+      <button id="beep">${icon('horn')} Honk · Free</button>
+      <button id="sendRider">${icon('scooter')} Guide rider</button>
+    </div>`
+  panel.querySelector<HTMLButtonElement>('#sendRider')!.onclick=()=>reopen('guide')
   const form=panel.querySelector('form')!
   const input=form.querySelector('input')!
   const mic=panel.querySelector<HTMLButtonElement>('#mic')!
@@ -121,7 +142,7 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
     if(text){
       input.value=link.draft=text
       notice.textContent='Check the transcript, then press Send.'
-    } else notice.textContent='No recording received. Type instead or tap below.'
+    } else notice.textContent='No recording received. Type instead or tap a question.'
     input.focus()
   }
   form.onsubmit=async event=>{
@@ -163,16 +184,12 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
   panel.querySelectorAll<HTMLButtonElement>('[data-ask]').forEach(b=>{
     b.onclick=()=>choose({action:'call',ask:b.dataset.ask as Slot})
   })
-  panel.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach(b=>{
-    b.onclick=()=>choose({action:'call',to:stop.edges[Number(b.dataset.turn)].to})
-  })
   panel.querySelector<HTMLButtonElement>('#photo')!.onclick=photo
-  panel.querySelector<HTMLButtonElement>('#stay')!.onclick=()=>choose({action:'hold'})
   panel.querySelector<HTMLButtonElement>('#beep')!.onclick=()=>choose({action:'honk'})
   if (focus==='text') input.focus()
-  else panel.querySelector<HTMLButtonElement>(focus==='guide'?'[data-turn]':'#photo')!.focus()
+  else panel.querySelector<HTMLButtonElement>('#photo')!.focus()
   return {
     close(){closed=true;cancel()},
-    toggle(){reveal(true);if(!mic.disabled)mic.click();else problem()}
+    toggle(){if(!mic.disabled)mic.click();else problem()}
   }
 }

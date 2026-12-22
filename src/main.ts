@@ -14,10 +14,10 @@ import { streets } from './progress/streets'
 import { generatedOrders } from './world/generated'
 import { orders } from './world/orders'
 import { createProgress, dailyOrder, quickOrder } from './progress'
-import { openRadio, questions, type Link } from './ui/call'
+import { openRadio, questionIcons, questions, type Link } from './ui/call'
 import { badge } from './ui/badge'
 import { icon, logo } from './ui/pixels'
-import type { Decision, Mode, Order, Point } from './shared'
+import type { Decision, Mode, Order, Point, Slot } from './shared'
 
 const el = <T extends HTMLElement = HTMLElement>(id:string) => document.getElementById(id) as T
 const button = (id:string) => el<HTMLButtonElement>(id)
@@ -193,14 +193,14 @@ function takePhoto(){
   const stop=s.order.map.stops.find(p=>p.id===s.stop)!
   photo.setAttribute('role','img')
   photo.setAttribute('aria-label','Rider beside '+stop.facts.above)
-  commit({action:'call',ask:'above'},false)
+  commit({action:'call',ask:'above'},false,true)
   if(engine.state.phase==='lost')return
   const clue=clues.at(-1)!
   clue.picture=photo
   modal('Rider photo')
   panel.append(photo)
   panel.insertAdjacentHTML('beforeend',`<p class="caption">${stop.facts.above}</p>`)
-  option('Back to the street',close,'gold')
+  option('Back to the street',close,'gold').focus({preventScroll:true})
 }
 
 function preferences(){
@@ -407,6 +407,7 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   day=date
   link={draft:'',live:false,attempts:0}
   clues=[]
+  button('receipt').classList.remove('fresh')
   meeting=undefined
   stepAt=0
   nearest=Infinity
@@ -532,6 +533,7 @@ function drawReceipt(){
   card.setAttribute('aria-label',meeting?label+'. Meet at '+meeting.sign:label)
 }
 button('receipt').onclick=()=>{
+  button('receipt').classList.remove('fresh')
   modal('Clue receipt',`<small>${engine.state.order.map.name} · ${callCount(engine.state.calls)}</small><p>${engine.state.order.opening}</p>`)
   if(meeting){
     const row=document.createElement('div')
@@ -552,7 +554,24 @@ button('receipt').onclick=()=>{
   if(!clues.length&&!meeting)panel.insertAdjacentHTML('beforeend','<p>Ask about a landmark to save a clue here.</p>')
   option('Back to the street',close,'gold')
 }
-function commit(decision:Decision, live:boolean){
+// Let the player read the answer in the same paused flow. Only the paid
+// question changes the clock. Opening this card or the receipt never charges.
+function showClue(ask:Slot, answer:string){
+  const s=engine.state
+  modal('New clue',`
+    <div class="asked">${icon(questionIcons[ask])}${questions[ask]}</div>
+    <div id="answer"><div><small>Rider</small><p></p></div></div>
+    <small class="saved">${icon('receipt')} Saved to Clues · −2 s</small>`)
+  const reply=el('answer')
+  reply.querySelector('p')!.textContent=answer
+  reply.prepend(ask==='above'?badge(s.order.map,s.stop):portrait())
+  const back=option('Back to the street',close,'gold')
+  back.id='resumeClue'
+  back.setAttribute('aria-describedby','answer')
+  if(!s.target && s.mode!=='daily')option('Guide rider',()=>call('guide'))
+  back.focus({preventScroll:true})
+}
+function commit(decision:Decision, live:boolean, photo=false){
   const s=engine.state
   close()
   if(phase!=='street'||s.target) return
@@ -575,16 +594,19 @@ function commit(decision:Decision, live:boolean){
     lines.push('On my way to '+edge.sign+'.')
   }
   drawReceipt()
-  say(lines.join(' '),live?'Rider · Live':'Rider · −2 s')
+  const answer=lines.join(' ')
+  if(ask)button('receipt').classList.add('fresh')
+  say(answer,(ask?'New clue':'Rider')+(live?' · Live':' · −2 s'))
   update()
   if(s.phase==='lost')finish()
+  else if(ask && !photo)showClue(ask,answer)
 }
 function call(focus:Parameters<typeof openRadio>[5]){
   const s=engine.state
   if(s.mode==='daily'&&s.calls)return callUsed()
   if(s.target)return say('On my way. Call again when I stop.')
-  modal(focus==='guide'?'Guide your rider':'Call your rider')
-  radio=openRadio(panel,s,link,progress.preferences.sound,commit,focus,takePhoto)
+  modal(focus==='guide'?'Send your rider to…':'Ask your rider')
+  radio=openRadio(panel,s,link,progress.preferences.sound,commit,focus,takePhoto,call)
 }
 button('call').onclick=()=>call('ask')
 button('guide').onclick=()=>call('guide')
