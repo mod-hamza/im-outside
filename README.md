@@ -2,7 +2,7 @@
 
 **Two gates. One wrong pin.** Your rider is two tiles away. The walk around the wall takes thirty.
 
-[Play in your browser](https://mod-hamza.github.io/im-outside/) · [Watch the 75-second demo](docs/media/demo.mp4?raw=true) · [Screenshots](docs/media/screenshots.md)
+[Play in your browser](https://mod-hamza.github.io/im-outside/) · [Download the 75-second demo · 19 MB](docs/media/demo.mp4?raw=true) · [Screenshots](docs/media/screenshots.md)
 
 [![Twin Gates in 3D. Both tea stalls say Gate 2. One has a fish, the other has a yellow water tank.](docs/media/twin-gates.png)](https://mod-hamza.github.io/im-outside/)
 

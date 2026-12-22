@@ -1,6 +1,6 @@
 # Design decisions
 
-The test for a new idea was whether someone could figure out the mix-up by watching the street and making a choice. These are the twelve approaches we considered and what survived playtesting.
+The test for a new idea was whether someone could figure out the mix-up by watching the street and making a choice. These are the twelve approaches we considered and what survived automated testing.
 
 | Approach | Decision and evidence |
 | --- | --- |
@@ -12,7 +12,7 @@ The test for a new idea was whether someone could figure out the mix-up by watch
 | Put turn arrows first | The customer and rider face opposite ways at Gate 2. We put the illustrated destination first and label the turn from the rider's perspective. |
 | Let the scooter meet you halfway | Kept real travel on validated road segments. The walk to the bakery is 16 tiles. The scooter travels 14 in 3.5 seconds. |
 | Let the rider interpret conditions | Kept the optional server adapter. A controlled two-stall fixture checks that the same instruction can lead to a trip or a wait. Live accuracy is unknown. |
-| Sprint to beat your own route | Kept Shift and touch Run. At 4.5 tiles a second an experienced player may beat a call by running directly to a known stop. New players still have to find it. |
+| Sprint to beat your own route | Kept Shift and touch Run. At 4.5 tiles a second, running directly to a known stop usually beats a call. New players still have to find it. |
 | Reveal the detour | Kept a pullback after handoff that compares the original walk with both recorded paths. Watch the first two clears in the [reel](media/recording.md). |
 | Limit a daily run to one conversation | Kept one horn and one call each attempt. Browser tests cross midnight during play and check the same order on retry. |
 | Generate an endless city | Shipped ten reproducible layouts and four starts per layout. Tests reject blocked curbs, ambiguous answers to the distinguishing question and unwinnable routes. |

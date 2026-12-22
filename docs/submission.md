@@ -22,7 +22,7 @@ Consider the instruction “If you see a yellow drum, turn right toward the bake
 
 ## What was hard
 
-The most important timing question was whether making a call was worth two seconds. In the first version, a call beat a direct walk on only five of twelve orders. We moved ten starts and added tests comparing a direct walk with both possible calls. The generator now rejects starts unless a useful turn saves time even after the fee. These measurements use walking speed. Hold Shift to run and a memorised shortcut can win the race.
+The most important timing question was whether making a call was worth two seconds. In the first version, a call beat a direct walk on only five of twelve orders. We moved ten starts and added tests comparing a direct walk with both possible calls. The generator now rejects starts unless a useful turn saves time even after the fee. These measurements use walking speed. If you hold Shift and already know where the rider is, running straight there is usually faster than calling.
 
 ## What we learned
 

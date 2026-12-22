@@ -17,7 +17,20 @@ Tested on 22 December 2026 in the isolated Linux checkout. The reference build i
 | AI boundary | A local server fixture sends the same conditional at two tea stalls. One rider moves to the bakery. The other waits. Malformed decisions, imaginary signs and illegal movement do not get to choose coordinates. [Provider tests](security.md) use controlled replies. No claim of live speech recognition or live model accuracy. |
 | Sound | Ran the Chromium [channel checks](../tests/sound/channels.mjs) against Vite with two and six simulated output channels. Right and left favored the corresponding side. The front favored the center, the rear drove both surrounds, and the LFE channel was silent. Previewing directions during pause left the game clock and allowances unchanged. |
 | Static game | Tested the built files from [6cf25b4](https://github.com/mod-hamza/im-outside/commit/6cf25b4) under `/im-outside/` on a simulated Pages origin. Playwright served every request from local files with external networking disabled. After reload at 390 × 844 and 1366 × 768, typing “turn right toward the bakery” then sprinting earned three stamps in 5.8 game seconds. No API, off-site or preview image requests occurred. |
-| Publish | The GitHub [check and publish workflow](https://github.com/mod-hamza/im-outside/actions/runs/51024443672) succeeded for the reference build. Direct access to the public Pages host returned 403 under cloud egress policy. The sign-out and hard-reload checks remain open. |
+| Publish | The GitHub [check and publish workflow](https://github.com/mod-hamza/im-outside/actions/runs/51024443672) succeeded for the reference build. This workspace returned 403 for the Pages host. A separate cloud browser completed an [independent signed-out check](https://github.com/mod-hamza/im-outside/pull/55#issuecomment-7946124807) at `71aa600`. After reload, a desktop profile and an emulated Pixel 7 each earned three stamps in 6.0 game seconds. The same reviewer verified the 75-second video and audio track. |
+
+## When is a call worth the time?
+
+On the release build at `8d49c37`, we ran 312 engine deliveries. Each of the 52 starts had three routes at two speeds. We followed the shortest path to the original curb, then tried each legal first turn with the two-second charge. The customer moved one grid step per tick at 3 or 4.5 tiles per second and waited at the curb if the scooter was still moving. We compared the faster call with going directly to the rider. Times were rounded to the nearest millisecond for ties.
+
+| Movement | Direct faster | Call faster | Tied |
+| --- | ---: | ---: | ---: |
+| Walk, 12 original orders | 0 | 12 | 0 |
+| Walk, 40 Side streets | 0 | 40 | 0 |
+| Run, 12 original orders | 4 | 4 | 4 |
+| Run, 40 Side streets | 35 | 5 | 0 |
+
+Even at a sprint, calling first saved about 0.9 seconds on the opening delivery. These runs assume the player knows which gate is correct and can follow a route without hesitation. They tell us little about the time a new player spends identifying a landmark.
 
 ## Visual and accessibility review
 
@@ -35,4 +48,4 @@ At the reference commit, npm audit reported zero known vulnerabilities. A local 
 
 ## Remaining verification
 
-Firefox and WebKit were absent and the browser distribution downloads returned 403. No physical phone, headset, surround receiver, real microphone, live Groq call, off-device TLS proxy or signed-out public session was tested here. The synthetic microphone tests exercised Chromium recording and transcript handling. They do not establish recognition quality. See [release checklist](release.md).
+Firefox and WebKit were absent and the browser distribution downloads returned 403. No physical phone, headset, surround receiver, real microphone, live Groq call, or off-device TLS proxy was tested here. The synthetic microphone tests exercised Chromium recording and transcript handling. They do not establish recognition quality. See [release checklist](release.md).
