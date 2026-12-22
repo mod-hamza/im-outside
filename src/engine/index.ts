@@ -119,22 +119,6 @@ export function createEngine(order:Order,mode:Mode):Engine {
     return true
   }
 
-  // Routes only through tiles the player has seen, so a tap never solves the way around a wall.
-  // A tap on an unseen street heads for the closest seen spot, and carries on once it comes into view.
-  function go(goal:Point) {
-    if (!open(grid,goal.x,goal.y)) return false
-    const seen = known.has(key(goal.x,goal.y))
-    const near = seen ? goal : toward(grid,state.player,goal,known)
-    const found = near && route(grid,state.player,near,known)
-    if (!found) return false
-    const p = state.player, [here,next] = found
-    if (next) found[0] = next.y === here.y ? {x:p.x,y:here.y} : {x:here.x,y:p.y}
-    else found.unshift({x:here.x,y:p.y})
-    path = found
-    wish = seen ? null : goal
-    return true
-  }
-
   function walk(input:Point,seconds:number) {
     const was = {...state.player}
     const length = Math.hypot(input.x,input.y)
