@@ -1,0 +1,97 @@
+#loading{
+  position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;text-align:center;gap:16px;
+  background:radial-gradient(ellipse at 50% 55%,#413663,#17162d 75%);
+}
+#loading h2{font-size:clamp(27px,6vw,64px)}
+.road{position:relative;width:min(70vw,380px);height:65px;border-bottom:6px dashed #faefd8}
+.road i{position:absolute;left:0;bottom:0;font-size:48px;height:50px;color:var(--gold);animation:ride 2.4s linear infinite}
+@keyframes ride{from{left:0}to{left:calc(100% - 55px)}}
+#loading button{margin-top:14px}
+#game.spatial{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto;
+  height:100dvh;min-height:330px;overflow:hidden;padding:clamp(12px,2vh,26px);gap:10px;
+}
+.spatial .field{position:absolute;inset:0;box-shadow:none;z-index:-1}
+.spatial .field canvas{image-rendering:auto}
+.spatial header{grid-row:1;justify-content:space-between;gap:12px;pointer-events:none}
+.spatial header>div,.spatial footer,.spatial #actions{
+  padding:10px 18px;border-radius:12px;background:#13142bf2;color:var(--paper);box-shadow:0 3px #0e0e22aa;
+}
+.spatial #pause{pointer-events:auto}
+.spatial #timer{color:var(--gold);height:55px}
+.spatial #timer.cold{color:#ff907b}
+.spatial aside{grid-row:3;align-self:end;margin:0 auto;width:min(100%,1060px)}
+.spatial #radio{grid-template-columns:minmax(290px,1fr) minmax(370px,1.3fr);align-items:end;gap:16px;pointer-events:none}
+.spatial .ticket{padding:12px 16px}
+.spatial .ticket p{font-size:clamp(15px,1.2vw,20px);margin:5px 0}
+.spatial #receipt,.spatial #actions{pointer-events:auto}
+.spatial #actions{grid-template-columns:repeat(4,1fr);padding:10px;gap:8px;margin:0}
+.spatial #actions button{flex-direction:column;gap:4px;font-size:16px;padding:8px 4px 11px}
+.spatial #actions svg{font-size:23px}
+.spatial .tips,.spatial kbd{display:none}
+.spatial footer{grid-row:4;margin:auto;padding:5px 14px;font-size:11px;pointer-events:none}
+.spatial footer:has(#legend[hidden]){display:none}
+.spatial #results{grid-template-columns:1fr 1fr;width:min(100%,520px);gap:10px}
+.spatial #results .ticket{grid-column:1/-1}
+.spatial #results .pair{grid-row:3;grid-column:1/-1}
+.spatial #results button{font-size:15px;padding-inline:6px}
+.spatial #results h2{font-size:24px}
+.spatial #limits,.spatial #best{padding-top:6px}
+.spatial #hint{top:clamp(100px,15vh,165px);bottom:auto}
+#orbit{position:absolute;inset:43% 16px auto;display:flex;justify-content:space-between;pointer-events:none}
+#orbit button{pointer-events:auto;border-radius:50%;font:900 28px/1 system-ui;width:50px;height:50px;background:#17172ed9;color:white}
+@media(max-width:800px) and (orientation:portrait){
+  #game.spatial{padding:max(10px,env(safe-area-inset-top)) 9px max(10px,env(safe-area-inset-bottom));gap:6px}
+  .spatial #radio{grid-template-columns:1fr;gap:9px}
+  .spatial #actions{padding:4px;gap:3px}
+  .spatial #actions button{font-size:14px;min-height:47px;padding:5px 2px 9px}
+  .spatial #actions svg{font-size:17px}
+  .spatial header{gap:5px}
+  .spatial header>div{padding:8px}
+  .spatial #timer{height:46px;gap:6px}
+  .spatial #heat{font-size:18px;white-space:nowrap}
+  .spatial #bar{width:13vw}
+  .spatial #hint{top:14%}
+  .spatial #orbit{inset:38% 7px auto}
+  .spatial .ticket{padding:8px 12px}
+  .spatial #results{gap:6px}
+  .spatial header strong{font-size:16px}
+}
+@media(orientation:landscape) and (max-height:540px){
+  .spatial #hint,.spatial #limits,.spatial footer{display:none}
+  .spatial #radio{grid-template-columns:1fr 1.2fr;gap:8px}
+  .spatial #actions{padding:3px;gap:3px}
+  .spatial #actions button{font-size:13px}
+  .spatial header>div,.spatial .ticket{padding:5px 10px}
+  .spatial .ticket p{font-size:14px}
+  .spatial #results{margin:0 0 0 auto;width:300px}
+}
+@media(prefers-reduced-motion:reduce){.road i{animation:none;left:44%}}
+[data-motion=reduce] .road i{animation:none;left:44%}
+.spatial:has(#results:not([hidden])) .field{grid-row:1/3;grid-column:1;position:relative;inset:auto}
+.spatial:has(#results:not([hidden])) header{grid-column:1;align-self:start;pointer-events:none}
+.spatial:has(#results:not([hidden])){background:#17162e}
+.spatial:has(#results:not([hidden])) #status{display:none}
+.spatial:has(#results:not([hidden])) #results{align-self:start}
+.spatial #orbit{inset:29% 10px auto}
+.spatial #hint{top:auto;bottom:clamp(168px,23vh,218px)}
+#loading{padding:24px}
+@media(max-width:800px) and (orientation:portrait){
+ .spatial #hint{bottom:224px}
+ .spatial #orbit{inset:21% 7px auto}
+}
+@media(max-width:370px){
+ .spatial #hint{top:13%;bottom:auto}
+ .spatial #orbit{inset:22% 7px auto}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .spatial:has(#results:not([hidden])) .field{position:absolute;inset:0 310px 0 0;grid-row:auto;grid-column:auto}
+ .spatial:has(#results:not([hidden])) #results{grid-row:1/4;grid-column:1}
+ .spatial:has(#results:not([hidden])) header{max-width:calc(100vw - 350px)}
+ .spatial:has(#results:not([hidden])) #timer{display:none}
+}
+.chapter.extra{grid-template-columns:1.35fr repeat(4,1fr)}
+.extra canvas{width:100%;align-self:center;image-rendering:pixelated;border:2px solid #676391;border-radius:4px}
+.extra button span{color:var(--gold);letter-spacing:-1px}
+@media(max-width:900px){.spatial .ticket .line{height:44px}.spatial #receipt{margin-top:0}}

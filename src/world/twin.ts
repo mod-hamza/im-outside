@@ -33,7 +33,7 @@ link(bread, west, 'Bus stop 4', 'Bakery', p(3, 12), p(3, 14))
 link(clinic, east, 'Bus stop 9', 'Clinic', p(36, 12), p(36, 14))
 
 const twin: District = {
-  id: 'twin', name: 'Twin Gates', version: 1, par: 22, pin: p(20, 13),
+  id: 'twin', name: 'Twin Gates', version: 2, par: 22, pin: p(20, 13),
   stops: [tea, bread, clinic, fish, west, east],
   grid: grid((x, y) => {
     if (y < 11 || y > 15 || x < 2 || x > 37) return 'X'
@@ -55,5 +55,5 @@ export const twinOrders = [
   ...pair(twin, "I'm outside. Gate 2, beside the tea stall.",
     ['intro', tea, p(20, 14)], ['fish', fish, p(18, 12)]),
   ...pair(twin, "I'm waiting by the bus stop at the end of the wall.",
-    ['palm', west, p(16, 12)], ['cross', east, p(16, 12)]),
+    ['palm', west, p(37, 13)], ['cross', east, p(2, 13)]),
 ]

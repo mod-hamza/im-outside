@@ -1,9 +1,13 @@
 import './style.css'
+import './ui/street.css'
+import type { DepthView } from './depth'
 import { createTitle } from './title'
 import { createEngine } from './engine'
 import { journey, themes } from './progress/levels'
 import { createView, selfie } from './art'
 import { play, mute } from './audio'
+import { streets } from './progress/streets'
+import { generatedOrders } from './world/generated'
 import { orders } from './world/orders'
 import { createProgress, dailyOrder, quickOrder } from './progress'
 import { openRadio, questions, type Link } from './ui/call'
@@ -19,7 +23,84 @@ const text = (id:string, value:string) => {
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(node=>node.insertAdjacentHTML('afterbegin',icon(node.dataset.icon!)))
 document.querySelector('h1')!.append(logo())
 const home=el('home'), game=el('game'), sheet=el<HTMLDialogElement>('sheet'), panel=el('panel')
-const canvas=el<HTMLCanvasElement>('street'), view=createView(canvas)
+const flat=el<HTMLCanvasElement>('street'), spatial=el<HTMLCanvasElement>('depth')
+const pixelView=createView(flat)
+let canvas=flat, view=pixelView
+let depth:DepthView|undefined, preparing=false
+let prefer3D=new URLSearchParams(location.search).get('view')!=='2d'
+let ticket=0
+function switchView(useDepth:boolean){
+  const active=useDepth && !!depth
+  canvas=active?spatial:flat
+  view=active?depth!:pixelView
+  spatial.hidden=!active
+  flat.hidden=active
+  game.classList.toggle('spatial',active)
+  el('orbit').hidden=!active || phase==='result'
+  if(active)depth!.orbit(0)
+  held=undefined
+}
+function rotate(step:number){
+  if(canvas!==spatial||sheet.open||phase!=='street')return
+  depth?.orbit(step)
+  release()
+  canvas.focus({preventScroll:true})
+  if(el('channel').textContent==='Horn')say('View rotated. Listen for the next horn.','Street')
+}
+button('ccw').onclick=()=>rotate(-1)
+button('cw').onclick=()=>rotate(1)
+function fallback(){
+  prefer3D=false
+  switchView(false)
+  say('3D unavailable. Keep playing in pixel view.','Street')
+}
+spatial.addEventListener('webglcontextlost',event=>{
+  event.preventDefault()
+  depth=undefined
+  fallback()
+  if(phase==='street')pause()
+})
+function draw(ms:number){
+  if(canvas===flat)return pixelView.draw(engine.state,ms)
+  try{view.draw(engine.state,ms)}
+  catch{fallback();pixelView.draw(engine.state,ms)}
+}
+function ready(){
+  preparing=false
+  game.inert=false
+  el('loading').hidden=true
+  switchView(prefer3D)
+  update()
+  draw(performance.now())
+  previous=performance.now()
+  if(!sheet.open) canvas.focus({preventScroll:true})
+  if(document.hidden && phase==='street')pause()
+}
+async function loadStreet(){
+  const token=++ticket
+  preparing=true
+  game.inert=true
+  text('destination',engine.state.order.map.name)
+  text('loadingStatus','Loading the 3D neighbourhood…')
+  el('loading').hidden=false
+  try{
+    const mod=await import('./depth')
+    if(token!==ticket)return
+    text('loadingStatus','Setting up the camera…')
+    await new Promise(requestAnimationFrame)
+    if(token!==ticket)return
+    depth=mod.createDepth(spatial)
+  }catch{
+    if(token!==ticket)return
+    fallback()
+  }
+  ready()
+}
+button('skip').onclick=()=>{
+  ticket++
+  prefer3D=false
+  ready()
+}
 const progress=createProgress()
 const drawTitle=createTitle(el<HTMLCanvasElement>('night'))
 const system=matchMedia('(prefers-reduced-motion: reduce)')
@@ -172,10 +253,16 @@ function pause(){
   if(phase!=='street') return
   modal('Paused')
   option('Continue',close,'mint')
+  option(canvas===spatial?'Switch to 2D':'Switch to 3D',()=>{
+    close()
+    prefer3D=canvas!==spatial
+    if(prefer3D&&!depth)void loadStreet()
+    else ready()
+  })
   if(document.fullscreenEnabled)option(fullLabel(),fullscreen).id='switchFull'
   option('Restart order',()=>abandon(retry))
   option('Levels',()=>abandon(levels))
-  option('Districts',()=>abandon(districts))
+  option('Districts',()=>abandon(districtsMenu))
   const volume=()=>progress.preferences.sound?'Sound on':'Sound off'
   const toggle=option(volume(),()=>{sound();toggle.textContent=volume()})
   const motion=()=>progress.preferences.reducedMotion?'Motion reduced':'Motion follows device'
@@ -189,14 +276,44 @@ function pause(){
 button('pause').onclick=pause
 button('back').onclick=showMenu
 button('help').onclick=()=>{
-  modal('Find your rider',`<p>You’re wearing mint. The orange pin marks the wall, not the rider. Walk with WASD, arrows or a tap. Hold near an edge to keep moving.</p>
+  modal('Find your rider',`<p>You’re wearing mint. The orange pin marks the wall, not the rider. Walk with WASD, arrows or a tap. Hold near an edge to keep moving. Rotate the 3D street with Z and X or the curved arrows.</p>
   <p>Honk (H) through walls. Ask about a sign (Q) or guide the scooter (G) one turn at a time. Enter opens typing. Use V for voice when connected.</p>
   <p>Each successful call costs 2 seconds. Meet the stopped scooter on the same curb. Inspect (E) reads nearby signs. Escape pauses.</p>
   <p>Earn stamps for delivery, beating par and using at most one call without inspecting an empty curb.</p>`)
   option('Find my food',()=>begin(intro),'gold')
 }
-function districts(){
+function sideStreets(){
+  const {districts,cleared,next}=streets(progress)
+  modal('Side streets',`<small>${cleared} / 40 deliveries · 10 districts</small>
+    <p>Two curbs share a sign. Both are the same walk away. Pick a turn that brings the rider closer.</p>`)
+  if(next)option((cleared===40?'Improve':'Play')+' street '+next.number+' · '+next.order.map.name,()=>begin(next.order),'gold')
+  for(const {map,runs} of districts){
+    const row=document.createElement('div')
+    row.className='chapter extra'
+    const plan=document.createElement('canvas')
+    plan.width=map.grid[0].length
+    plan.height=map.grid.length
+    const ctx=plan.getContext('2d')!
+    map.grid.forEach((line,y)=>[...line].forEach((tile,x)=>{
+      ctx.fillStyle=tile==='='?'#ffda5d':tile==='.'?'#8888ab':tile==='#'?'#5e395b':'#16152f'
+      ctx.fillRect(x,y,1,1)
+    }))
+    row.innerHTML=`<small>${map.name} · Par ${map.par} s</small>`
+    row.append(plan)
+    for(const {order,number,stamps} of runs){
+      const play=option('',()=>begin(order))
+      play.dataset.street=String(number)
+      play.setAttribute('aria-label',`Street ${number}, ${map.name}, ${stamps} stamps`)
+      play.innerHTML=`${String(number).padStart(2,'0')}<span>${'★'.repeat(stamps)+'☆'.repeat(3-stamps)}</span>`
+      row.append(play)
+    }
+    panel.append(row)
+  }
+  option('Back to Districts',districtsMenu)
+}
+function districtsMenu(){
   modal('Districts')
+  option('Side streets · '+streets(progress).cleared+' / 40',sideStreets,'mint').id='side'
   const descriptions=['Two tea stalls. One long wall.','Cut through the market aisle.','Find the footbridge over the tracks.']
   const maps=[...new Map(orders.map(o=>[o.map.id,o.map])).values()]
   maps.forEach((map,i)=>{
@@ -215,9 +332,9 @@ function districts(){
     lines.innerHTML=`<strong>${map.name}</strong>${descriptions[i]}<small>${best?best.stamps+' ★ · '+(best.tenths/10).toFixed(1)+' s':'Par '+map.par+' s'}</small>`
     card.append(picture,lines)
   })
-  option('Shuffle all',()=>begin(quickOrder(orders,undefined,engine.state.order.id)),'gold')
+  option('Shuffle all 13 districts',()=>begin(quickOrder([...orders,...generatedOrders],undefined,engine.state.order.id)),'gold')
 }
-button('districts').onclick=districts
+button('districts').onclick=districtsMenu
 button('start').onclick=()=>begin(intro)
 button('daily').onclick=()=>{
   const daily=dailyOrder(orders)
@@ -239,7 +356,8 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   phase='street'
   home.hidden=el('results').hidden=el('legend').hidden=el('tap').hidden=true
   game.hidden=el('radio').hidden=el('pause').hidden=el('hint').hidden=false
-  text('mode',chapter?'Level '+(orders.indexOf(order)+1):mode==='daily'?'Daily · '+day:'Quick search')
+  const street=generatedOrders.indexOf(order)+1
+  text('mode',street?'Street '+street:chapter?'Level '+(orders.indexOf(order)+1):mode==='daily'?'Daily · '+day:'Quick search')
   text('district',order.map.name)
   text('hint',matchMedia('(pointer: coarse)').matches?'Tap a street or hold an edge':'Walk with arrows or click the street')
   button('receipt').textContent='Clues'
@@ -247,14 +365,17 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   text('share','Copy result')
   say(order.opening)
   play('ring')
-  previous=performance.now()
-  update()
-  view.draw(engine.state,previous)
-  canvas.focus({preventScroll:true})
+  if(prefer3D&&!depth)void loadStreet()
+  else ready()
 }
 function retry(){begin(engine.state.order,engine.state.mode,day,chapter)}
 button('retry').onclick=retry
 button('next').onclick=()=>{
+  if(generatedOrders.includes(engine.state.order)) {
+    const next=streets(progress).next
+    if(!next || next.order===engine.state.order)return sideStreets()
+    return begin(next.order)
+  }
   const next=routeBook().next
   if(chapter && next!==-1)return begin(orders[next],'quick','',true)
   if(chapter)return levels()
@@ -267,6 +388,7 @@ button('share').onclick=async()=>{
 const callCount = (n:number)=>n+(n===1?' call':' calls')
 function finish(){
   phase='result'
+  el('orbit').hidden=true
   release()
   const s=engine.state
   const won=s.phase==='won'
@@ -284,12 +406,17 @@ function finish(){
   const unlock=themes.find(t=>t.at>oldTotal&&t.at<=book.total)
   if(s.mode==='quick' && won && s.order===intro)chapter=true
   text('next',chapter?(book.next===-1?'Levels':'Level '+(book.next+1)):'New order')
+  const street=generatedOrders.indexOf(s.order)+1
+  if(street){
+    const {next}=streets(progress)
+    text('next',next && next.order!==s.order?'Street '+next.number:'Side streets')
+  }
   text('outcome',won?'Delivered hot!':'Food got cold')
   text('medal','★'.repeat(score.stamps)+'☆'.repeat(3-score.stamps)+' · '+elapsed+' · '+callCount(s.calls))
   text('stats',Number(apart.toFixed(1))+' tiles apart. '+walk+' to walk to the original curb. You walked '+s.walked.toFixed(1)+'.')
   text('best',best?(improved?'New best':'Best')+' · '+(best.tenths/10).toFixed(1)+' s · '+(best.live?'Live':'Local'):'Closest gap · '+nearest.toFixed(1)+' tiles')
   text('advice',unlock?'Unlocked '+unlock.name+'! Pick it in Levels. '+score.missing.join(' '):score.missing.join(' ') || 'All three stamps! Can you beat your time?')
-  shareText=`I'm Outside · ${day || s.order.map.name} · ${won?'Delivered':'Cold'} · ${elapsed} · ${score.stamps}/3 stamps`
+  shareText=`I'm Outside · ${day || (street?'Street '+street+' · ':'')+s.order.map.name} · ${won?'Delivered':'Cold'} · ${elapsed} · ${score.stamps}/3 stamps`
   button('retry').focus({preventScroll:true})
 }
 function say(message:string, source='Rider'){
@@ -298,7 +425,8 @@ function say(message:string, source='Rider'){
 }
 function horn(){
   const before=engine.state.horns
-  say(engine.honk(),'Horn')
+  const caption=engine.honk()
+  say(canvas===spatial?depth!.side(caption):caption,'Horn')
   if(engine.state.horns!==before)play('horn')
   update()
 }
@@ -365,7 +493,7 @@ function update(){
 
 const movement=['a','d','w','s','arrowup','arrowdown','arrowright','arrowleft']
 window.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey)return
+  if(preparing || e.altKey||e.ctrlKey||e.metaKey)return
   const key=e.key.toLowerCase()
   if(sheet.open){
     if(key==='v'&&radio&&!(e.target instanceof HTMLInputElement)&&!e.repeat)radio.toggle()
@@ -382,7 +510,7 @@ window.addEventListener('keydown',e=>{
   }
   if(key==='enter'&&e.target instanceof HTMLButtonElement)return
   const action:Record<string,()=>void>={
-    h:horn,e:()=>button('inspect').click(),q:()=>call('ask'),g:()=>call('guide'),
+    z:()=>rotate(-1),x:()=>rotate(1),h:horn,e:()=>button('inspect').click(),q:()=>call('ask'),g:()=>call('guide'),
     v:()=>call('mic'),enter:()=>call('text'),escape:pause
   }
   if(Object.hasOwn(action,key)){e.preventDefault();action[key]()}
@@ -395,7 +523,8 @@ document.addEventListener('visibilitychange',()=>{
 function edge({x,y}:Point){
   return {x:x<.12?-1:x>.88?1:0,y:y<.12?-1:y>.88?1:0}
 }
-canvas.onpointerdown=e=>{
+for(const surface of [flat,spatial]){
+surface.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0||phase!=='street'||sheet.open)return
   canvas.focus({preventScroll:true})
   canvas.setPointerCapture(e.pointerId)
@@ -416,14 +545,15 @@ canvas.onpointerdown=e=>{
   tap.hidden=false
   tipUntil=performance.now()+380
 }
-canvas.onlostpointercapture=e=>{if(held?.id===e.pointerId)held=undefined}
+surface.onlostpointercapture=e=>{if(held?.id===e.pointerId)held=undefined}
+}
 const down=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
 function frame(ms:number){
   const dt=Math.max(0,Math.min(46,(ms-previous)/1000))
   previous=ms
   if(phase==='home'){
     if(!sheet.open) drawTitle(ms,system.matches||progress.preferences.reducedMotion)
-  }else if(!sheet.open&&!document.hidden){
+  }else if(!preparing&&!sheet.open&&!document.hidden){
     const s=engine.state
     if(phase==='street'){
       let input={x:down('d','arrowright')-down('a','arrowleft'),y:down('s','arrowdown')-down('w','arrowup')}
@@ -431,7 +561,7 @@ function frame(ms:number){
       const before=s.remaining, target=s.target, horns=s.cooldown
       // A long frame must not turn one held key into an uncontrolled walk.
       if(dt>1.5 && s.phase==='playing'){pause();requestAnimationFrame(frame);return}
-      engine.tick(dt,input)
+      engine.tick(dt,canvas===spatial?depth!.direction(input):input)
       nearest=Math.min(nearest,Math.hypot(s.player.x-s.rider.x,s.player.y-s.rider.y))
       if(s.walked-stepAt>=1.35){play('step');stepAt=s.walked}
       if(target && !s.target){
@@ -444,7 +574,7 @@ function frame(ms:number){
       if(ms>tipUntil&&!el('tap').hidden)el('tap').hidden=true
       if(s.phase==='won'||s.phase==='lost')finish()
     }
-    view.draw(s,ms)
+    draw(ms)
   }
   requestAnimationFrame(frame)
 }
