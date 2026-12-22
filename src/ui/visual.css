@@ -30,9 +30,10 @@
 #hint b svg{color:var(--ink)}
 #hint .arrows{font:bold 16px/1.2 monospace;letter-spacing:-2px}
 .touchDot{width:13px;height:13px;border:3px solid var(--paper);border-radius:50%;box-shadow:0 0 0 4px #fff4;margin-right:4px}
-.lesson[data-cue=horn] #horn,.lesson[data-cue=snap] #snap{outline:3px solid white;outline-offset:2px}
+.lesson[data-cue=horn] #horn,.lesson[data-cue=snap] #snap,.lesson[data-cue=guide] #guide{outline:3px solid white;outline-offset:2px}
 @media(prefers-reduced-motion:no-preference){
   [data-motion=normal] .lesson[data-cue=horn] #horn svg{animation:ringHorn 1.8s 3}
+  [data-motion=normal] .lesson[data-cue=guide] #guide svg,
   [data-motion=normal] .lesson[data-cue=snap] #snap i{animation:ringHorn 1.8s 3}
   @keyframes ringHorn{15%,35%{transform:rotate(-12deg) scale(1.18)}25%,45%{transform:rotate(12deg)}55%{transform:none}}
 }
@@ -90,3 +91,10 @@
  #panel .disclosure{grid-column:1/-1}
  #panel .disclosure,#notice{line-height:1.25;font-size:12px}
 }
+
+#snap .onRoad{display:none}
+.riding #snap{opacity:1}
+.riding #snap .onRoad{display:block;color:var(--gold)}
+#receipt .badge{width:40px!important;height:auto!important}
+.rendezvous{display:flex;align-items:center;gap:14px;font-size:18px;font-weight:850;color:var(--gold)}
+@media(max-width:900px){#receipt .badge{width:32px!important}}

@@ -15,6 +15,7 @@ import { generatedOrders } from './world/generated'
 import { orders } from './world/orders'
 import { createProgress, dailyOrder, quickOrder } from './progress'
 import { openRadio, questions, type Link } from './ui/call'
+import { badge } from './ui/badge'
 import { icon, logo } from './ui/pixels'
 import type { Decision, Mode, Order, Point } from './shared'
 
@@ -113,6 +114,7 @@ const intro=orders[0]
 let engine=createEngine(intro,'quick')
 let day='', link:Link={draft:'',live:false,attempts:0}
 let clues:{revision:number, label:string, fact:string, picture?:HTMLCanvasElement}[]=[]
+let meeting:{to:string, sign:string}|undefined
 let radio:ReturnType<typeof openRadio>|undefined
 let previous=0, stepAt=0, nearest=Infinity, tipUntil=0
 let phase:'home'|'street'|'result'='home'
@@ -175,6 +177,7 @@ document.addEventListener('fullscreenchange',()=>{
 })
 
 button('snap').prepend(portrait())
+button('snap').insertAdjacentHTML('beforeend',`<i class="onRoad">${icon('scooter')}</i>`)
 button('snap').onclick=()=>takePhoto()
 function takePhoto(){
   const s=engine.state
@@ -399,6 +402,7 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   day=date
   link={draft:'',live:false,attempts:0}
   clues=[]
+  meeting=undefined
   stepAt=0
   nearest=Infinity
   phase='street'
@@ -407,12 +411,11 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   const street=generatedOrders.indexOf(order)+1
   text('mode',street?'Street '+street:chapter?'Level '+(orders.indexOf(order)+1):mode==='daily'?'Daily · '+day:'Quick search')
   text('district',order.map.name)
-  game.classList.toggle('lesson',order===intro && !progress.stamps(intro))
+  game.classList.toggle('lesson',mode==='quick' && order===intro && !progress.stamps(intro))
   el('hint').innerHTML=matchMedia('(pointer: coarse)').matches?
     `<i class="touchDot"></i> Tap to walk <b>${icon('run')} Run</b>`:
-    `<b class="arrows">← ↑ ↓ →</b> Walk <b>Shift</b> ${icon('run')} Run`
-  button('receipt').textContent='Clues'
-  button('receipt').insertAdjacentHTML('afterbegin',icon('receipt'))
+    `<b class="arrows">← ↑ ↓ →</b> Walk <b>Hold Shift</b> ${icon('run')} Run`
+  drawReceipt()
   text('share','Copy result')
   say(order.opening)
   play('ring')
@@ -512,8 +515,25 @@ function horn(){
 }
 button('horn').onclick=()=>{horn();canvas.focus({preventScroll:true})}
 button('inspect').onclick=()=>{say(engine.inspect(),'Street');canvas.focus({preventScroll:true})}
+// Keep the agreed landmark at hand even when a horn replaces the message.
+// It comes from the chosen turn, never the position of a hidden rider.
+function drawReceipt(){
+  const card=button('receipt')
+  const label=clues.length?'Clues '+clues.length:'Clues'
+  card.textContent=label
+  if(meeting)card.prepend(badge(engine.state.order.map,meeting.to))
+  else card.insertAdjacentHTML('afterbegin',icon('receipt'))
+  card.title=meeting?'Meet at '+meeting.sign:'Clues'
+  card.setAttribute('aria-label',meeting?label+'. Meet at '+meeting.sign:label)
+}
 button('receipt').onclick=()=>{
   modal('Clue receipt',`<small>${engine.state.order.map.name} · ${callCount(engine.state.calls)}</small><p>${engine.state.order.opening}</p>`)
+  if(meeting){
+    const row=document.createElement('div')
+    row.className='rendezvous'
+    row.append(badge(engine.state.order.map,meeting.to),'Meet at '+meeting.sign)
+    panel.append(row)
+  }
   for(const clue of clues){
     const previous=clue.revision!==engine.state.revision
     const line=document.createElement('p')
@@ -524,7 +544,7 @@ button('receipt').onclick=()=>{
     panel.append(line)
     if(clue.picture)panel.append(clue.picture)
   }
-  if(!clues.length)panel.insertAdjacentHTML('beforeend','<p>Ask about a landmark to save a clue here.</p>')
+  if(!clues.length&&!meeting)panel.insertAdjacentHTML('beforeend','<p>Ask about a landmark to save a clue here.</p>')
   option('Back to the street',close,'gold')
 }
 function commit(decision:Decision, live:boolean){
@@ -544,9 +564,12 @@ function commit(decision:Decision, live:boolean){
     const fact=ask==='facing'?'Facing '+({N:'north',E:'east',S:'south',W:'west'}[s.facing]):stop.facts[ask]
     lines.push(fact+'.')
     clues=[...clues.filter(c=>c.fact!==fact || c.revision!==s.revision),{revision:s.revision,label:questions[ask],fact}].slice(-3)
-    button('receipt').innerHTML=icon('receipt')+'Clues '+clues.length
   }
-  if(edge && engine.turn(edge.to))lines.push('On my way to '+edge.sign+'.')
+  if(edge && engine.turn(edge.to)){
+    meeting=edge
+    lines.push('On my way to '+edge.sign+'.')
+  }
+  drawReceipt()
   say(lines.join(' '),live?'Rider · Live':'Rider · −2 s')
   update()
   if(s.phase==='lost')finish()
@@ -569,7 +592,9 @@ function update(){
   text('limits',daily?`Calls ${1-s.calls}/1 · Horns ${1-s.horns}/1`:`${callCount(s.calls)} · ${s.cooldown?'Horn in '+Math.ceil(s.cooldown)+' s':'Horn ready'}`)
   const canSnap=!s.target && (!daily || !s.calls)
   button('snap').disabled=!canSnap
-  const cue=s.phase!=='ready'||s.calls?'':s.horns?'snap':'horn'
+  const cue=s.phase==='ready' ? (s.horns?'snap':'horn')
+    : !daily && clues.length && !meeting ? 'guide' : ''
+  if(game.classList.contains('riding')!==!!s.target)game.classList.toggle('riding',!!s.target)
   if(game.dataset.cue!==cue)game.dataset.cue=cue
   el('you').hidden=canvas!==spatial||s.phase!=='ready'
   text('status',link.live?'Live radio':'Local radio')
@@ -668,7 +693,7 @@ function frame(ms:number){
       if(s.walked-stepAt>=1.35){play('step');stepAt=s.walked}
       if(target && !s.target){
         const curb=s.order.map.stops.find(stop=>stop.id===s.stop)!
-        say('I’ve stopped by '+curb.facts.beside+'.')
+        say('Meet me at '+(meeting?.sign||curb.facts.beside)+'.')
       }
       warn(before)
       if(Math.ceil(s.remaining)!==Math.ceil(before)||Math.ceil(horns)!==Math.ceil(s.cooldown)||target!==s.target)update()
