@@ -3,7 +3,7 @@ import { capture } from '../voice'
 import { badge } from './badge'
 import { icon } from './pixels'
 import { mute } from '../audio'
-import type { Decision, Run, Slot } from '../shared'
+import type { Decision, Point, Run, Slot } from '../shared'
 
 export const questions:Record<Slot,string> = {
   above:'What’s above you?', across:'What’s across from you?', beside:'What’s next to you?',
@@ -11,7 +11,7 @@ export const questions:Record<Slot,string> = {
 }
 export const questionIcons:Record<Slot,string> = {above:'up',beside:'search',across:'map',sound:'sound',facing:'turn'}
 export type Link = { draft:string, live:boolean, attempts:number }
-type Action = (d:Decision, live:boolean)=>void
+type Action = (d:Decision, live:boolean, tap?:Point)=>void
 type Focus = 'guide'|'text'|'mic'|'ask'
 
 // The static build never asks for microphone access. A failed status check leaves
@@ -91,12 +91,12 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
     mic.textContent='Voice'
     send.disabled=false
   }
-  function choose(decision:Decision, live=false) {
+  function choose(decision:Decision, live=false, tap?:Point) {
     if(closed) return
     cancel()
     if (live) link.live=true
     link.draft=''
-    commit(decision,live)
+    commit(decision,live,tap)
   }
   function problem() {
     notice.textContent='Local radio · Try “above you” or use the buttons.'
@@ -182,7 +182,8 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
     choose(reply.decision,true)
   }
   panel.querySelectorAll<HTMLButtonElement>('[data-ask]').forEach(b=>{
-    b.onclick=()=>choose({action:'call',ask:b.dataset.ask as Slot})
+    b.onclick=e=>choose({action:'call',ask:b.dataset.ask as Slot},false,
+      e.isTrusted && e.detail ? {x:e.clientX,y:e.clientY} : undefined)
   })
   panel.querySelector<HTMLButtonElement>('#photo')!.onclick=photo
   panel.querySelector<HTMLButtonElement>('#beep')!.onclick=()=>choose({action:'honk'})
