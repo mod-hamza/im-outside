@@ -7,9 +7,9 @@ LARPATHON · Tuesday 22 December 2026 · Gulf Standard Time (UTC+4)
 - [x] [Public repository](https://github.com/mod-hamza/im-outside) created on the event date. The [README](../README.md) covers local setup, controls, technologies, models and credits.
 - [x] [Static game](https://mod-hamza.github.io/im-outside/) published by the existing GitHub Pages workflow. Only the browser build goes to Pages. See the [workflow history](https://github.com/mod-hamza/im-outside/actions) for the current commit.
 - [x] [Three authored districts, 12 orders and 40 generated challenges](browser-qa.md) exercised through local browser automation. Quick Search and Daily Delivery include retry, scoring and stored results.
-- [x] [Node server and proxy example](deployment.md) prepared. Local HTTP checks cover missing credentials, quota responses, malformed replies, duplicates and timeouts. No server deployment has been made.
+- [x] [Node server and proxy example](deployment.md) prepared. Local HTTP checks cover missing credentials, quota responses, malformed replies, duplicates and timeouts. The [VM operator verified HTTPS, a keyboard delivery and rollback](https://github.com/mod-hamza/im-outside/issues/57#issuecomment-7950095651). Check that issue for the confirmed running revision.
 - [x] [75-second video](media/demo.mp4?raw=true) shows real gameplay and the play URL. Local Chromium playback and FFmpeg decode passed. See [recording notes](media/recording.md).
-- [x] [Submission draft](submission.md) includes two problem sentences, the coping strategy and a technical summary.
+- [x] [Submission draft](submission.md) credits Hamza and Urooj and includes the story, thumbnail and [15 numbered images](media/gallery.zip?raw=true).
 
 ## Checks still requiring an owner or an external device
 

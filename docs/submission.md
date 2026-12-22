@@ -30,11 +30,11 @@ We’re Hamza and Urooj. When a pin points to the wrong entrance, we ask what th
 
 The horn sounds close because the scooter is two tiles away. A wall makes it a thirty-tile walk. Both gates have tea stalls. Ask “What’s above you?” The rider sees a yellow tank. Your stall has a fish sign.
 
-You can change where “outside” is. Send the rider to the bakery and run to meet them. The replay shows both routes and the detour you skipped. In Daily Delivery, your one call buys a clue or a turn.
+You can change where “outside” is. Send the rider to the bakery and run to meet them. The replay shows both routes and the detour you skipped. In Daily Delivery, your one call buys a clue or a turn. At the finish, three stars show how you did. The receipt counts calls, honks and wrong turns, and the customer reacts to how long they waited.
 
 ### How we made the puzzles
 
-We used TypeScript and Three.js for the 3D streets and Web Audio for the directional horn. We designed 12 deliveries and generated 40 more from fixed seeds. Each generated puzzle hides two stops with the same description and walking distance. Tests check for a distinguishing clue, legal scooter routes and enough time to meet.
+We wrote one simulation in TypeScript. Three.js draws the 3D streets, Canvas draws a pixel version of the same neighbourhood and Web Audio places the horn relative to the camera. We designed 12 deliveries and generated 40 more from fixed seeds. Each generated puzzle hides two stops with the same description and walking distance. Tests check for a distinguishing clue, legal scooter routes and enough time to meet.
 
 ### Where AI fits
 
@@ -62,22 +62,25 @@ https://mod-hamza.github.io/im-outside/
 
 https://github.com/mod-hamza/im-outside
 
-## Image gallery · 12 of 15 screenshots
+## Image gallery · 15 of 15 screenshots
 
 [Download gallery.zip](media/gallery.zip?raw=true) and upload the PNGs in numerical order. The [original captures](media/screenshots.md) show separate runs on desktop and an emulated phone.
 
-- [01-twin-gates.png](media/twin-gates.png) · Both tea stalls say Gate 2.
-- [02-ask.png](media/ask.png) · Ask what the rider can see.
-- [03-clue.png](media/clue.png) · The answer points to the yellow water tank.
-- [04-saved.png](media/saved.png) · The gold Clues button keeps the answer handy.
-- [05-photo.png](media/photo.png) · Match the rider’s photo to the street.
-- [06-guide.png](media/guide.png) · The rider’s right leads to the bakery.
-- [07-bakery.png](media/bakery.png) · Meet at the end of the wall.
-- [08-replay.png](media/replay.png) · Compare both routes with the dotted detour.
-- [09-night-bazaar.png](media/night-bazaar.png) · Spot the clock above a snack cart in Night Bazaar.
-- [10-platform.png](media/platform.png) · Find Ramp 1 at Platform Zero.
-- [11-levels.png](media/levels.png) · Earn up to three stamps per delivery.
-- [12-streets.png](media/streets.png) · Explore ten generated districts in Side streets.
+- [01-twin-gates.png](media/twin-gates.png) · Two matching tea stalls, each marked Gate 2.
+- [02-lesson.png](media/lesson.png) · Find the rider before dinner gets cold.
+- [03-ask.png](media/ask.png) · Ask what the rider can see.
+- [04-clue.png](media/clue.png) · The answer points to the yellow water tank.
+- [05-saved.png](media/saved.png) · Find the new answer again in Clues.
+- [06-photo.png](media/photo.png) · Match the rider’s photo to the street.
+- [07-guide.png](media/guide.png) · Choose the bakery as the meeting point.
+- [08-phone.png](media/phone.png) · The rider sets off. Now it’s your turn to run.
+- [09-bakery.png](media/bakery.png) · Meet at the bakery and earn three stars.
+- [10-replay.png](media/replay.png) · Compare both paths with the dotted detour.
+- [11-win-mobile.png](media/win-mobile.png) · Read the time, calls, honks, wrong turns and customer satisfaction on a phone.
+- [12-night-bazaar.png](media/night-bazaar.png) · Spot the clock above the snack cart in Night Bazaar.
+- [13-platform.png](media/platform.png) · Look for Ramp 1 at Platform Zero.
+- [14-levels.png](media/levels.png) · Earn up to three stamps per delivery.
+- [15-streets.png](media/streets.png) · Explore ten generated districts in Side Streets.
 
 ## Video demo
 
