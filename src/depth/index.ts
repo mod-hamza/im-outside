@@ -152,7 +152,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
     lastX=x
     lastZ=z
     player.root.position.set(x,0,z)
-    player.stride(s.walked,moving && !calm,calm ? 0 : ms)
+    player.stride(s.walked,moving && !calm,calm ? 0 : ms,s.running)
     rider.root.visible=s.visible || over
     rider.root.position.set(s.rider.x,0,s.rider.y)
     rider.root.rotation.y={S:0,N:Math.PI,W:-Math.PI/2,E:Math.PI/2}[s.facing]
