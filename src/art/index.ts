@@ -14,19 +14,20 @@ export function createView(canvas:HTMLCanvasElement):View {
   let map:District|null = null, street:Street, run:Run|null = null, scale = 1
   const cam = {x:0,y:0}, last = {x:0,y:0}
   let facing:Facing = 'S', moved = -1e9, travelled = 0, horns = 0, heard = -1e9, ended = 0
-  let from:'near'|'left'|'right'|'top'|'bottom' = 'near', faint = false
+  let from:'near'|'left'|'right'|'top'|'bottom' = 'near', faint = false, drawn = 0
 
   // Match the CSS box when it has its own shape. Otherwise keep 20 × 16 tiles.
+  // Measuring from the default size tells a fixed box apart from one that only follows the canvas.
   function fit() {
+    canvas.width = 320; canvas.height = 256
     const w = canvas.clientWidth, h = canvas.clientHeight
-    let width = 320, height = 256
-    if (w && h && Math.abs(w/h-canvas.width/canvas.height)>.02) {
-      if (w/h>1.25) { width = Math.min(480,Math.round(256*w/h)); height = Math.round(width*h/w) }
-      else height = Math.min(480,Math.round(320*h/w))
-    } else if (w && h) { width = canvas.width; height = canvas.height }
-    if (canvas.width!==width || canvas.height!==height) { canvas.width = width; canvas.height = height }
+    if (w && h && Math.abs(w/h-1.25)>.02) {
+      if (w/h>1.25) { canvas.width = Math.min(480,Math.round(256*w/h)); canvas.height = Math.round(canvas.width*h/w) }
+      else canvas.height = Math.min(480,Math.round(320*h/w))
+    }
+    if (run) paint(run,drawn) // Resizing clears the canvas, so repaint before the browser shows it.
   }
-  canvas.width = 320; canvas.height = 256
+  fit()
   new ResizeObserver(fit).observe(canvas)
 
   function watch(next:Run,ms:number) {
@@ -103,64 +104,67 @@ export function createView(canvas:HTMLCanvasElement):View {
     c.restore()
   }
 
+  function paint(s:Run,ms:number) {
+    drawn = ms
+    watch(s,ms)
+    c.imageSmoothingEnabled = false
+    const still = calm(), handoff = ended ? ms-ended : 0
+    if (ended && (still || handoff>(s.phase==='won' ? 1100 : 500))) return replay(s,ms)
+    scale = 1
+    const me = middle(s.player), them = middle(s.rider), w = canvas.width, h = canvas.height
+    cam.x = clamp(me.x-w/2,street.width-w); cam.y = clamp(me.y-10-h/2,street.height-h)
+    if (cam.x<0 || cam.y<0) box(0,0,w,h,ink)
+    c.save(); c.translate(-cam.x,-cam.y)
+    const x = Math.max(0,cam.x), y = Math.max(0,cam.y), cw = Math.min(w,street.width-x), ch = Math.min(h,street.height-y)
+    c.drawImage(street.ground,x,y,cw,ch,x,y,cw,ch)
+    const seen = (p:Point) => p.x>cam.x-40 && p.x<cam.x+w+10 && p.y>cam.y-30 && p.y<cam.y+h+40
+    for (const sign of street.signs) if (seen(sign)) spin(b,sign,still ? 0 : ms)
+    for (const [i,p] of street.bulbs.entries()) if (seen(p)) {
+      const on = still || (Math.floor(ms/420)+i)%5>0
+      if (on) box(p.x-1,p.y-1,5,6,p.color+'44')
+      box(p.x,p.y,3,4,on ? p.color : '#8a5a78')
+    }
+    for (const [i,p] of street.signals.entries()) if (seen(p)) {
+      const go = !still && Math.floor(ms/900+i)%2
+      box(p.x-1,p.y-1,5,14,ink); box(p.x,p.y,3,3,go ? '#5a3550' : '#ff6b5e'); box(p.x,p.y+4,3,3,go ? '#69e2b1' : '#2f5560')
+    }
+    for (const p of street.laundry) if (seen(p)) {
+      box(p.x,p.y,27,1,cream)
+      for (let i=0;i<4;i++) box(p.x+2+i*6,p.y+1,5,7+i%2*2+(still ? 0 : Math.round(Math.sin(ms/500+p.x+i))),['#ff9d9d','#fff2d8','#6cb8d9','#ffd35a'][i])
+    }
+    for (const [i,p] of street.birds.entries()) {
+      const off = Math.hypot(p.x-me.x,p.y-me.y)
+      if (!seen(p) || off<26) continue
+      const peck = !still && Math.floor(ms/300+i*3)%7<2 ? 1 : 0
+      box(p.x,p.y,5,3,'#5a6488'); box(p.x+4,p.y-2+peck*2,2,2,'#7d8cc4'); box(p.x+6,p.y-1+peck*2,1,1,'#ffd35a'); box(p.x+2,p.y+3,1,1,'#ff9d9d')
+    }
+    // The wrong pin lands on the wall. It never follows the rider.
+    const spot = middle(street.pin)
+    if (seen(spot)) pin(b,spot.x,spot.y-14-(still ? 0 : Math.round(Math.sin(ms/420)*2)))
+    disc(me.x,me.y-6,13,'#fff2d816'); disc(me.x,me.y-6,9,'#fff2d81c')
+    const moving = ms-moved<110, stride = still || !moving ? 0 : Math.floor(travelled*2.6)%4
+    const cast:[Point,() => void][] = [[s.player,() => customer(b,me.x,me.y,facing,stride)]]
+    if (s.visible || s.phase==='won') cast.push([s.rider,() => rider(b,them.x,them.y,s.facing,!!s.target && !still,still ? 0 : ms,s.phase==='won')])
+    for (const [at,draw] of cast.sort((a,z) => a[0].y-z[0].y)) actor(at,draw)
+    for (const p of street.steam) if (seen(p)) for (let i=0;i<4;i++) {
+      const f = still ? i*6 : (ms/70+i*6)%24
+      c.globalAlpha = .75*(1-f/24); disc(p.x+Math.round(Math.sin(f/4+i)*2),p.y-Math.round(f),f>12 ? 2 : 1,cream)
+    }
+    c.globalAlpha = 1
+    if (s.phase==='won') {
+      const t = Math.min(1,handoff/450)
+      flying(b,them.x+(me.x-them.x)*t,them.y-14+(me.y-them.y)*t-Math.sin(t*Math.PI)*22)
+      if (t===1) for (let i=0;i<10;i++) {
+        const a = i*Math.PI/5, r = 14+(handoff-450)/22
+        box(me.x+Math.cos(a)*r,me.y-12+Math.sin(a)*r*.8,3,3,['#ffd35a','#69e2b1','#ff7847'][i%3])
+      }
+    }
+    c.restore()
+    ripple(s,ms)
+  }
+
   return {
-    draw(s,ms) {
-      watch(s,ms)
-      c.imageSmoothingEnabled = false
-      const still = calm(), handoff = ended ? ms-ended : 0
-      if (ended && (still || handoff>(s.phase==='won' ? 1100 : 500))) return replay(s,ms)
-      scale = 1
-      const me = middle(s.player), them = middle(s.rider), w = canvas.width, h = canvas.height
-      cam.x = clamp(me.x-w/2,street.width-w); cam.y = clamp(me.y-10-h/2,street.height-h)
-      if (cam.x<0 || cam.y<0) box(0,0,w,h,ink)
-      c.save(); c.translate(-cam.x,-cam.y)
-      const x = Math.max(0,cam.x), y = Math.max(0,cam.y), cw = Math.min(w,street.width-x), ch = Math.min(h,street.height-y)
-      c.drawImage(street.ground,x,y,cw,ch,x,y,cw,ch)
-      const seen = (p:Point) => p.x>cam.x-40 && p.x<cam.x+w+10 && p.y>cam.y-30 && p.y<cam.y+h+40
-      for (const sign of street.signs) if (seen(sign)) spin(b,sign,still ? 0 : ms)
-      for (const [i,p] of street.bulbs.entries()) if (seen(p)) {
-        const on = still || (Math.floor(ms/420)+i)%5>0
-        if (on) box(p.x-1,p.y-1,5,6,p.color+'44')
-        box(p.x,p.y,3,4,on ? p.color : '#8a5a78')
-      }
-      for (const [i,p] of street.signals.entries()) if (seen(p)) {
-        const go = !still && Math.floor(ms/900+i)%2
-        box(p.x-1,p.y-1,5,14,ink); box(p.x,p.y,3,3,go ? '#5a3550' : '#ff6b5e'); box(p.x,p.y+4,3,3,go ? '#69e2b1' : '#2f5560')
-      }
-      for (const p of street.laundry) if (seen(p)) {
-        box(p.x,p.y,27,1,cream)
-        for (let i=0;i<4;i++) box(p.x+2+i*6,p.y+1,5,7+i%2*2+(still ? 0 : Math.round(Math.sin(ms/500+p.x+i))),['#ff9d9d','#fff2d8','#6cb8d9','#ffd35a'][i])
-      }
-      for (const [i,p] of street.birds.entries()) {
-        const off = Math.hypot(p.x-me.x,p.y-me.y)
-        if (!seen(p) || off<26) continue
-        const peck = !still && Math.floor(ms/300+i*3)%7<2 ? 1 : 0
-        box(p.x,p.y,5,3,'#5a6488'); box(p.x+4,p.y-2+peck*2,2,2,'#7d8cc4'); box(p.x+6,p.y-1+peck*2,1,1,'#ffd35a'); box(p.x+2,p.y+3,1,1,'#ff9d9d')
-      }
-      // The wrong pin lands on the wall. It never follows the rider.
-      const spot = middle(street.pin)
-      if (seen(spot)) pin(b,spot.x,spot.y-14-(still ? 0 : Math.round(Math.sin(ms/420)*2)))
-      disc(me.x,me.y-6,13,'#fff2d816'); disc(me.x,me.y-6,9,'#fff2d81c')
-      const moving = ms-moved<110, stride = still || !moving ? 0 : Math.floor(travelled*2.6)%4
-      const cast:[Point,() => void][] = [[s.player,() => customer(b,me.x,me.y,facing,stride)]]
-      if (s.visible || s.phase==='won') cast.push([s.rider,() => rider(b,them.x,them.y,s.facing,!!s.target && !still,still ? 0 : ms,s.phase==='won')])
-      for (const [at,draw] of cast.sort((a,z) => a[0].y-z[0].y)) actor(at,draw)
-      for (const p of street.steam) if (seen(p)) for (let i=0;i<4;i++) {
-        const f = still ? i*6 : (ms/70+i*6)%24
-        c.globalAlpha = .75*(1-f/24); disc(p.x+Math.round(Math.sin(f/4+i)*2),p.y-Math.round(f),f>12 ? 2 : 1,cream)
-      }
-      c.globalAlpha = 1
-      if (s.phase==='won') {
-        const t = Math.min(1,handoff/450)
-        flying(b,them.x+(me.x-them.x)*t,them.y-14+(me.y-them.y)*t-Math.sin(t*Math.PI)*22)
-        if (t===1) for (let i=0;i<10;i++) {
-          const a = i*Math.PI/5, r = 14+(handoff-450)/22
-          box(me.x+Math.cos(a)*r,me.y-12+Math.sin(a)*r*.8,3,3,['#ffd35a','#69e2b1','#ff7847'][i%3])
-        }
-      }
-      c.restore()
-      ripple(s,ms)
-    },
+    draw:paint,
     tile(clientX,clientY) {
       const r = canvas.getBoundingClientRect(), zoomX = r.width/(canvas.offsetWidth || r.width), zoomY = r.height/(canvas.offsetHeight || r.height)
       const x = ((clientX-r.left)/zoomX-canvas.clientLeft)/canvas.clientWidth*canvas.width
