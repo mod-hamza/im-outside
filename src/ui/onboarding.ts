@@ -7,10 +7,10 @@ let shown=false
 
 // The five-second delivery note replaces the idle hint, never the street.
 export function firstWalk(hint:HTMLElement, canvas:HTMLCanvasElement){
-  if(shown)return
+  if(shown)return false
   shown=true
   try{
-    if(localStorage.getItem(key))return
+    if(localStorage.getItem(key))return false
     localStorage.setItem(key,'seen')
   }catch{ /* Keep it once per session if storage is disabled. */ }
 
@@ -37,7 +37,9 @@ export function firstWalk(hint:HTMLElement, canvas:HTMLCanvasElement){
 
   const events=new AbortController()
   const timer=setTimeout(dismiss,5000)
-  function dismiss(){
+  function dismiss(event?:Event){
+    // Holding Enter on the title is still the original start action.
+    if(event instanceof KeyboardEvent && event.repeat)return
     clearTimeout(timer)
     events.abort()
     canvas.removeAttribute('aria-describedby')
@@ -48,4 +50,5 @@ export function firstWalk(hint:HTMLElement, canvas:HTMLCanvasElement){
   for(const event of ['pointerdown','keydown','click']){
     window.addEventListener(event,dismiss,{capture:true,signal:events.signal})
   }
+  return true
 }
