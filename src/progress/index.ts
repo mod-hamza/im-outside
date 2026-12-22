@@ -1,4 +1,4 @@
-import type { Run } from '../shared'
+import type { Order, Run } from '../shared'
 import { DAY_MS, utcDay } from './orders'
 import { present, rank, summarize, type Summary } from './score'
 
@@ -100,6 +100,10 @@ export function createProgress(storage?: Store) {
       if (sound !== undefined) data.preferences.sound = sound
       if (reducedMotion !== undefined) data.preferences.reducedMotion = reducedMotion
       save()
+    },
+    stamps(order:Order) {
+      return data.bests.filter(s=>s.mode==='quick' && s.mapId===order.map.id &&
+        s.orderId===order.id && s.version===order.map.version).reduce((best,s)=>Math.max(best,s.stamps),0)
     },
     best(mapId: string, live?: boolean) {
       const best = data.bests.filter(s => s.mode === 'quick' && s.mapId === mapId &&
