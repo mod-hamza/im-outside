@@ -8,9 +8,20 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
+## Astra takeover · 11:54 GST, 22 December
+
+Read the full board and PRD. The owner is switching computers. GitHub is the source of truth. Check current time in UTC+4, fetch origin and inspect all open PRs and remote branches before editing. Confirm access to GitHub reviews, pushes, merges, browser testing and public HTTPS. Keep one lead. No infrastructure credentials belong in this public file.
+
+- Main is the working street preview. CI publishes Pages after a main push. Check it signed out after each merge. No live AI or complete delivery was verified on main at handoff.
+- Review [A1 #1](https://github.com/mod-hamza/im-outside/pull/1), [W1 #2](https://github.com/mod-hamza/im-outside/pull/2), [M1 #3](https://github.com/mod-hamza/im-outside/pull/3), [B2 #4](https://github.com/mod-hamza/im-outside/pull/4) and [R1 #5](https://github.com/mod-hamza/im-outside/pull/5). B1 has a pushed branch. Refresh PRs for newer work. Check each diff, run checks, play in browser, comment APPROVED with reason and squash-merge, or comment CHANGES with numbered requests and mark the board. Keep PR checks at most ten minutes apart. If a task slips by 20 minutes, shrink, reassign or cut. After each live verification update the board and assign a next task without overlap.
+- For I1, continue the pushed astra/I1-controls branch and merge the latest origin/main into it. That branch contains only the title image checkpoint in src/ui/twin-gates.webp. Its left side is reserved for menus. Credit OpenAI image generation for the original title background. No I1 PR yet. Other agents work independently via GitHub. Keep original worktrees intact.
+- Integrate Engine.charge() once after validating an exchange, then turn(to). No double charge. Revision changes on departure and arrival. Import audio statically for gesture unlock. Read the latest progress and radio exports from their branches. Mic capture and editable preview belong to I1. Verify keyboard, touch, street art, Daily limits, retry and offline fallback. Judge against the PRD and measure actual times.
+- Deployment decision supersedes PRD hosting. Owner prefers an existing VM for the backend. Only Astra may deploy. Prepare a Node 22 server wrapper for same-origin POST handlers with trusted proxy headers. Use mock mode until credentials and host access are available. Keep Pages as fallback. No Vercel. No unrelated service changes. Ask the owner privately for missing access. Never put keys, host details or credentials in public boards or PRs.
+- By each deadline send three lines to the owner covering working features, risks and what you need. Finish real gameplay footage, README and write-up. Obtain owner approval before final Devpost submission.
+
 ## Start
 
-Claude A uses the provided sibling worktree on the same computer as Astra. Claude B uses its own clone of https://github.com/mod-hamza/im-outside.git and gets all assets and instructions through GitHub. Only Astra has deployment responsibility and may touch the VM unless explicitly assigned here. No VM work is assigned. No secrets in PRs, builds or logs.
+Claude A has a dedicated worktree and may instead use its own clone. Claude B uses its own clone of https://github.com/mod-hamza/im-outside.git and gets all assets and instructions through GitHub. Only Astra has deployment responsibility and may touch the VM unless explicitly assigned here. No VM work is assigned. No secrets in PRs, builds or logs.
 
 Use Node 22.12+ and npm. Fetch with `git fetch origin`. Start your current task in your own checkout with `git switch -c claude-a/A1-engine origin/main` or `git switch -c claude-b/B1-street origin/main`. Run `npm ci`, then `npm run dev -- --port 5174` for A or `npm run dev -- --port 5175` for B. Use `npm run check` for ESLint, TypeScript, Vitest and production build. No key needed. Run `git fetch origin` and `git merge origin/main` before final checks. Push your branch and open a PR. Report blockers in the PR. Wait for merge before starting the next task.
 
@@ -72,3 +83,4 @@ At each deadline, give me three lines: what works, what is at risk, and what you
 - 11:43 GST · Keep repositories and development on personal devices. Only Astra deploys. Revisit larger procedural map sets after the core is tested.
 - 11:46 GST · W1 uses 40 × 28 maps twin, bazaar and platform. B1 sign icon names are tank, fish, bread, cross, bus, tree, clock, bike, laundry, cart, bell, suitcase, fan, news and bridge. Use the sign label as fallback. Prioritise Twin Gates.
 - 11:46 GST · Astra agents work on W1 (5180), R1 (5181) and M1 (5182) independently. I1 integrates on 5173. Larger map sets wait for validated core gameplay.
+- 11:54 GST · Coordinate the lead handoff via pushed branches. Retain a static public fallback and prepare the owner-hosted server.
