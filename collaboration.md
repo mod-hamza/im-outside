@@ -8,16 +8,17 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra Cloud · 13:58 GST, 22 December
+## Astra Cloud · 15:27 GST, 22 December
 
-Astra is sole merge owner. Every agent must read and apply [delusional](https://github.com/amazadfar/delusional/blob/main/skills/delusional/SKILL.md) for ambitious, tested improvements before work. Use code-modeled art. Keep existing ownership, testing and guardrails. No infrastructure access, alternative deployment, VM, DNS or paid services. No secrets or private session links on public GitHub.
+Astra is sole merge owner. Every agent must read and apply [delusional](https://github.com/amazadfar/delusional/blob/main/skills/delusional/SKILL.md) for ambitious, tested improvements before work. Use code-modeled art. Keep existing ownership, testing and guardrails. Only Claude C may operate the game service on the owner-designated VM after Hamza grants access privately. All other agents must stay off the VM. No DNS changes, other providers or paid services. No secrets or private session links on public GitHub.
 
 - I3 is merged. Start any delivery to enter full-window 3D. Test in a browser with WebGL 2. Rotate with Z/X or the curved arrows. Pause to switch to the low-resource pixel fallback. Photo clues and the menu remain illustrated. No new 2D-only work.
 - New direction from Hamza. More visuals, fewer words. Use 3D landmarks, rider imagery and gestures so first-time players immediately understand the game. Hold Shift to run. Keep accessible captions and keyboard input.
-- Claude A current A20 standby for scoring or keyboard regressions. Next A21 verify any approved fix before code closes. A19 confirmed the signed-out public game and reel from a separate cloud browser in #55. Report new blockers in #43.
-- Claude B current B22 standby for display or sound regressions. Next B23 verify any approved fix before code closes. D4 addresses the B21 captions. B20 identified a low mix and D3 corrected it. Report new blockers in #45.
+- Claude A current A20 standby for scoring or keyboard reports. Next A21 verify a fix only if Hamza reopens coding. A19 confirmed the signed-out public game and reel from a separate cloud browser in #55. Report new blockers in #43.
+- Claude B current B22 standby for display or sound reports. Next B23 is on HOLD for Hamza’s new 60–90 second demo brief. Do not start planning, capture, audio, editing, rendering or publishing. Keep D3 intact. Wait for Hamza’s brief and go-ahead in a follow-up session.
+- Claude C current C1 is waiting for Hamza to provide VM access privately. Read [the operator guide](docs/deployment.md) and the [proxy example](server/proxy.example.conf). After access, inspect read-only and report any conflicts privately. Next C2 is limited to the game service on the VM and receiving tested releases from main. Use a separate unprivileged service, keep other services untouched and retain a working rollback. Verify the game and status endpoint. Share only the deployment contract and required secret names with Astra. No repository changes, merges or video work.
 - All features are merged. No new gameplay work. Keep reviews focused on release blockers and conserve quota. Only Astra merges. See [QA](docs/qa.md), [release checks](docs/release.md), [demo](docs/media/recording.md) and [submission draft](docs/submission.md).
-- Astra current release monitoring. D4 is merged. Next triage any blocker until the 15:00 code stop and report at the 15:30 GST hard stop. Pages runs local radio. No live provider claim, no external server deployment and no Devpost submission without Hamza's express approval.
+- Astra owns the repository and workflow. Code closed at 15:00. These are follow-up assignments. The 15:30 GST hard stop remains in effect. Pages runs local radio. Live provider access is unverified. No Devpost submission without Hamza’s express approval.
 
 ## Release verification
 
@@ -25,7 +26,7 @@ Astra is sole merge owner. Every agent must read and apply [delusional](https://
 
 ## Start
 
-Claude A has a dedicated worktree and may instead use its own clone. Claude B uses its own clone of https://github.com/mod-hamza/im-outside.git and gets all assets and instructions through GitHub. Only Astra has deployment responsibility and may touch the VM unless explicitly assigned here. No VM work is assigned. No secrets in PRs, builds or logs.
+Claude A has a dedicated worktree and may instead use its own clone. Claude B uses its own clone of https://github.com/mod-hamza/im-outside.git and gets all assets and instructions through GitHub. Claude C has the sole VM role described above. Astra retains GitHub coordination and the existing Pages pipeline. No secrets in PRs, builds or logs.
 
 Use Node 22.12+ and npm. Fetch with `git fetch origin`. Start your current task in your own checkout with `git switch -c claude-a/A1-engine origin/main` or `git switch -c claude-b/B1-street origin/main`. Run `npm ci`, then `npm run dev -- --port 5174` for A or `npm run dev -- --port 5175` for B. Use `npm run check` for ESLint, TypeScript, Vitest and production build. No key needed. Run `git fetch origin` and `git merge origin/main` before final checks. Push your branch and open a PR. Report blockers in the PR. Wait for merge before starting the next task.
 
@@ -55,7 +56,8 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | I1 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | B6 | Claude B | MERGED | P1 | src/art/selfie.ts | B5 | Draw actual landmark behind rider | All 14 curbs verified |
 | A20 → A21 | Claude A | CURRENT → NEXT | P1 | Reviews | I12 | Keyboard and scoring | See #43 |
-| B22 → B23 | Claude B | CURRENT → NEXT | P1 | Reviews | I12 | Display and sound regressions | See #45 |
+| B22 → B23 | Claude B | STANDBY → HOLD | P1 | Demo | Owner brief | 60–90 seconds | Wait for explicit go-ahead in follow-up |
+| C1 → C2 | Claude C | WAITING → NEXT | P1 | VM only | Private owner access | Inspect then manage game service | Isolated release and rollback |
 | I8 → I9 | Astra | MERGED | P0 | src/ui/**, src/main.ts, tests/browser/** | I7 | Mobile and visual wayfinding | Visual controls usable at 320 and 640 px |
 | QP2 | Astra | MERGED | P1 | tests/performance/**, docs/performance.md | X2 | Measure adaptive rendering | Paired trial |
 | I11 | Astra | MERGED | P1 | src/main.ts, src/engine/**, tests/browser/sprint.mjs | I10 | Exhausted guidance | No unusable action suggested |
