@@ -100,6 +100,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
         budget = 0
       }
     }
+    return budget
   }
 
   // Routes only through tiles the player has seen, so a tap never solves the way around a wall.
@@ -141,27 +142,32 @@ export function createEngine(order:Order,mode:Mode):Engine {
     }
   }
 
+  // Returns how much of this step the rider spent parked.
   function drive(seconds:number) {
-    if (state.target === null) return
-    follow(state.rider,ride,RIDE*seconds,to => { state.facing = heading(state.rider,to) },
+    if (state.target === null) return seconds
+    const left = follow(state.rider,ride,RIDE*seconds,to => { state.facing = heading(state.rider,to) },
       () => mark(state.scooterTrail,state.rider,TINY))
-    if (ride.length) return
+    if (ride.length) return 0
     state.stop = state.target
     state.target = null
     state.revision++
+    return left/RIDE
   }
 
-  const reachable = (s:Stop) => gap(state.player,s.pickup) <= REACH && clear(grid,state.player,s.pickup)
+  const reaches = (at:Point,s:Stop) => gap(at,s.pickup) <= REACH && clear(grid,at,s.pickup)
 
   function step(seconds:number,input:Point) {
+    const was = {...state.player}
     walk(input,seconds)
     state.cooldown = spend(state.cooldown,seconds)
     if (state.phase !== 'playing') return
-    drive(seconds)
+    const parked = drive(seconds)
     look()
     state.remaining = spend(state.remaining,seconds)
     const stop = find(state.stop)!
-    overlap = state.target === null && reachable(stop) && clear(grid,stop.pickup,state.rider) ? overlap+seconds : 0
+    // Only time that both have spent at the curb counts, not the whole step in which one arrives.
+    const together = state.target === null && reaches(was,stop) && reaches(state.player,stop)
+    overlap = together && clear(grid,stop.pickup,state.rider) ? overlap+parked : 0
     if (overlap >= HOLD-TINY) finish('won')
     else if (state.remaining === 0) finish('lost')
   }
@@ -213,7 +219,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
         items.slice().sort((a,b) => gap(state.player,at(a))-gap(state.player,at(b)))[0]
       const sign = near(signs.filter(s => gap(state.player,s) <= 2 && clear(grid,state.player,s,true)),s => s)
       const says = sign ? `The sign says ${sign.label}.` : ''
-      const curb = near(stops.filter(reachable),s => s.pickup)
+      const curb = near(stops.filter(s => reaches(state.player,s)),s => s.pickup)
       if (!curb) return says || 'Nothing to read here. Get closer to a sign or curb.'
       let found = 'No rider at this curb.'
       if (curb.id === state.target) found = 'Your rider is heading for this curb.'
