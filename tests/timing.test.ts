@@ -108,6 +108,31 @@ describe('handoff and expiry together',() => {
   })
 })
 
+describe('a call on the last tick',() => {
+  // Many small frames leave a rounding residue, which must never survive as time on the clock.
+  it('ends the order when it uses exactly the time that is left, at any frame rate',() => {
+    for (const mode of ['quick','daily'] as const) for (const fps of [144,120,75,60,50,30,10]) for (const left of [2,1]) {
+      const g = createEngine(intro,mode)
+      g.tick(1/fps,p(1,0))
+      const frames = Math.round((g.state.remaining-left)*fps)
+      for (let i = 0; i < frames; i++) g.tick(1/fps,still)
+      expect(g.state.remaining).toBeCloseTo(left,6)
+      expect(g.charge()).toBe(true)
+      expect([mode,fps,left,g.state.phase,g.state.remaining]).toEqual([mode,fps,left,'lost',0])
+      expect([g.turn('bread'),g.charge()]).toEqual([false,false])
+    }
+  })
+  it('keeps the order alive when a hundredth of a second would remain',() => {
+    const g = createEngine(intro,'quick')
+    g.tick(1/60,p(1,0))
+    while (g.state.remaining > 3) g.tick(1/60,still)
+    g.tick(g.state.remaining-2.01,still)
+    expect(g.charge()).toBe(true)
+    expect(g.state.phase).toBe('playing')
+    expect(g.state.remaining).toBeCloseTo(0.01,6)
+  })
+})
+
 describe('changing direction',() => {
   it('keeps the scooter at 4 tiles per second through bends at any frame rate',() => {
     for (const order of orders) for (const from of order.map.stops) for (const edge of from.edges) {
