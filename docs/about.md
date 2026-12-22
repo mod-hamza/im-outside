@@ -8,11 +8,11 @@ We’re Hamza and Urooj. When a pin points to the wrong entrance, we ask what th
 
 The horn sounds close because the scooter is two tiles away. A wall makes it a thirty-tile walk. Both gates have tea stalls. Ask “What’s above you?” The rider sees a yellow tank. Your stall has a fish sign.
 
-You can change where “outside” is. Send the rider to the bakery and run to meet them. The replay shows both routes and the detour you skipped. In Daily Delivery, your one call buys a clue or a turn.
+You can change where “outside” is. Send the rider to the bakery and run to meet them. The replay shows both routes and the detour you skipped. In Daily Delivery, your one call buys a clue or a turn. At the finish, three stars show how you did. The receipt counts calls, honks and wrong turns, and the customer reacts to how long they waited.
 
 ## How we made the puzzles
 
-We used TypeScript and Three.js for the 3D streets and Web Audio for the directional horn. We designed 12 deliveries and generated 40 more from fixed seeds. Each generated puzzle hides two stops with the same description and walking distance. Tests check for a distinguishing clue, legal scooter routes and enough time to meet.
+We wrote one simulation in TypeScript. Three.js draws the 3D streets, Canvas draws a pixel version of the same neighbourhood and Web Audio places the horn relative to the camera. We designed 12 deliveries and generated 40 more from fixed seeds. Each generated puzzle hides two stops with the same description and walking distance. Tests check for a distinguishing clue, legal scooter routes and enough time to meet.
 
 ## Where AI fits
 

@@ -14,15 +14,14 @@ Astra is sole merge owner. Every agent must read and apply [delusional](https://
 
 - I3 is merged. Start any delivery to enter full-window 3D. Test in a browser with WebGL 2. Rotate with Z/X or the curved arrows. Pause to switch to the low-resource pixel fallback. Photo clues and the menu remain illustrated. No new 2D-only work.
 - New direction from Hamza. More visuals, fewer words. Use 3D landmarks, rider imagery and gestures so first-time players immediately understand the game. Hold Shift to run. Keep accessible captions and keyboard input.
-- Claude A completed A22 and A23. Report any further first-call blockers in #43. Astra is handling repeated input.
-- Claude B current B23 is released. See [the owner-approved film brief](https://github.com/mod-hamza/im-outside/pull/45#issuecomment-7949588316) and follow-up credit note. By Hamza and Urooj. Only work outside the repository, keep all exports local, keep D3 intact and report status in #45.
-- Claude C owns only VM deployment. Use the [release handoff](https://github.com/mod-hamza/im-outside/issues/57) to confirm automatic checked main updates and rollback. No secrets, DNS, repository changes or video work.
-- Hamza reopened the first-call experience, entry assets and deployment coordination after the original hard stop. Keep reviews focused on release blockers and conserve quota. Only Astra merges. See [QA](docs/qa.md), [release checks](docs/release.md), [demo](docs/media/recording.md) and [submission draft](docs/submission.md).
-- Astra owns the repository and workflow. I14 and D7 shipped. I15 handles repeated input on clues. D6 prepares the gallery and entry for Hamza and Urooj. Pages uses local radio. Live provider access is unverified. No Devpost submission without explicit approval.
+- **Final freeze.** Hamza and Urooj’s game is complete. Stop development, review and film work. No more assignments or uploads.
+- The final game revision is [bfc8356](https://github.com/mod-hamza/im-outside/commit/bfc8356). The [checked main release](https://github.com/mod-hamza/im-outside/actions/runs/51055519022) passed. The gallery update only changes documentation and screenshots.
+- Claude C’s only remaining handoff is to report the confirmed deployment in [#57](https://github.com/mod-hamza/im-outside/issues/57). Leave the checked main deployment service running. Pages uses local radio. Live provider calls remain unverified.
+- [Submission copy](docs/submission.md) and [gameplay screenshots](docs/media/screenshots.md) are ready. No Devpost submission without express approval.
 
 ## Release verification
 
-[Public play and demo review](https://github.com/mod-hamza/im-outside/pull/55#issuecomment-7946124807) passed in a separate cloud browser. The release uses the same game files. Both local servers passed 21 standard Chromium cases and all 52 orders in 3D. The test suite passed all 363 tests. The remaining hardware, live Groq and owner checks are in the [release checklist](docs/release.md).
+The final game passed all 368 tests, the build and targeted Chromium checks for keyboard, sprint, directions, new clues and accidental dismissal. The original [52-order 3D sweep](docs/browser-qa.md) and [release checklist](docs/release.md) remain available.
 
 ## Start
 
@@ -56,7 +55,7 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | I1 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | B6 | Claude B | MERGED | P1 | src/art/selfie.ts | B5 | Draw actual landmark behind rider | All 14 curbs verified |
 | A22 → A23 | Claude A | DONE | P1 | Reviews | I12 | Check Call and clue answers | See #43 |
-| B22 → B23 | Claude B | RELEASED | P1 | Outside repo | Owner brief | Local 88 s film | #45 |
+| B22 → B23 | Claude B | STOPPED | P1 | Outside repo | Owner brief | Local 88 s film | #45 |
 | C1 → C2 | Claude C | WAITING → NEXT | P1 | VM only | Private owner access | Inspect then manage game service | Isolated release and rollback |
 | I8 → I9 | Astra | MERGED | P0 | src/ui/**, src/main.ts, tests/browser/** | I7 | Mobile and visual wayfinding | Visual controls usable at 320 and 640 px |
 | QP2 | Astra | MERGED | P1 | tests/performance/**, docs/performance.md | X2 | Measure adaptive rendering | Paired trial |
@@ -74,10 +73,10 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | P1 | Astra | MERGED | P1 | src/world/generated/** | A5 | Procedural layouts with meaningful choices | Prove one call saves time |
 | QA1 | Astra | MERGED | P0 | tests/browser/**, docs/browser-qa.md | I1 | Full input and failure tests | Browser evidence |
 | I14 | Astra | DONE | P0 | src/main.ts, src/ui/**, tests/browser/** | I11 | Separate questions and directions | Obvious saved answer |
-| I15 | Astra | ACTIVE | P0 | src/main.ts, tests/browser/** | I14 | Keep clues open after accidental repeat | A23 repro |
+| I15 | Astra | DONE | P0 | src/main.ts, tests/browser/** | I14 | Keep clues open after accidental repeat | A23 repro |
 | C3 | Astra | DONE | P1 | scripts/release/**, docs/vm-release.md | S1 | Tested main release helper | Local dry run and rollback |
 | D5 | Astra | DONE | P0 | docs/media/thumbnail.png, tests/media/thumbnail.mjs | T1 | Thumbnail | 3:2 and below 5 MB |
-| D6 | Astra | ACTIVE | P0 | docs/submission.md, docs/media/gallery.zip, docs/media/entry.txt, tests/media/entry.mjs | D5 | Entry fields | Ready for copy |
+| D6 | Astra | DONE | P0 | docs/submission.md, docs/media/gallery.zip, docs/media/entry.txt, tests/media/entry.mjs | D5 | Entry fields | Ready for copy |
 | D7 | Astra | DONE | P1 | docs/media/screenshots.md, docs/media/*.png except thumbnail | I14 | New Call, Guide and clue stills | Match release |
 | D4 | Astra | MERGED | P1 | README.md, docs/** | D1 | Clarify public checks and sprint timing | Evidence and limitations |
 | D1 | Astra | MERGED | P1 | README.md, docs/** | I1 | Release tests, footage, write-up | Verified links and truthful submission ready |
