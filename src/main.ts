@@ -50,7 +50,7 @@ function rotate(step:number){
   depth?.orbit(step)
   release()
   canvas.focus({preventScroll:true})
-  if(el('channel').textContent==='Horn')say('View rotated. Listen for the next horn.','Street')
+  if(el('channel').textContent==='Horn')say('View rotated.','Street')
 }
 button('ccw').onclick=()=>rotate(-1)
 button('cw').onclick=()=>rotate(1)
@@ -179,10 +179,13 @@ document.addEventListener('fullscreenchange',()=>{
 button('snap').prepend(portrait())
 button('snap').insertAdjacentHTML('beforeend',`<i class="onRoad">${icon('scooter')}</i>`)
 button('snap').onclick=()=>takePhoto()
+function callUsed(){
+  say(meeting?'Daily call used. Meet at '+meeting.sign+'.':'Daily call used. Check Clues.')
+}
 function takePhoto(){
   const s=engine.state
   if(s.target || s.phase==='lost' || s.phase==='won')return
-  if(s.mode==='daily' && s.calls)return say('Daily call used. Follow your clue or listen for the horn.')
+  if(s.mode==='daily' && s.calls)return callUsed()
   const photo=document.createElement('canvas')
   if(!selfie(photo,s))return
   const stop=s.order.map.stops.find(p=>p.id===s.stop)!
@@ -576,8 +579,8 @@ function commit(decision:Decision, live:boolean){
 }
 function call(focus:Parameters<typeof openRadio>[5]){
   const s=engine.state
+  if(s.mode==='daily'&&s.calls)return callUsed()
   if(s.target)return say('On my way. Call again when I stop.')
-  if(s.mode==='daily'&&s.calls)return say('Daily call used. Follow your clue or listen for the horn.')
   modal(focus==='guide'?'Guide your rider':'Call your rider')
   radio=openRadio(panel,s,link,progress.preferences.sound,commit,focus,takePhoto)
 }

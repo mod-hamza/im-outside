@@ -211,7 +211,9 @@ export function createEngine(order:Order,mode:Mode):Engine {
     },
     honk() {
       if (over()) return 'This order is finished.'
-      if (mode === 'daily' && state.horns >= 1) return 'One horn per Daily Delivery. Ask about a landmark instead.'
+      if (mode === 'daily' && state.horns >= 1) {
+        return state.calls ? 'One horn per Daily Delivery.' : 'One horn per Daily Delivery. Ask about a landmark instead.'
+      }
       if (state.cooldown > 0) return `Horn ready in ${Math.ceil(state.cooldown)} s.`
       state.horns++
       state.cooldown = HORN_WAIT
