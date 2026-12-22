@@ -20,7 +20,7 @@ const icons = {
   cross: ['Clinic', 'A green cross', 'An ambulance siren'],
   bus: ['Bus stop', 'A blue bus sign', 'Bus brakes hissing'],
   clock: ['Clock', 'A big white clock', 'A ticking clock'],
-  bike: ['Bike repair', 'A bicycle with spinning wheels', 'A bicycle bell'],
+  bike: ['Bike repair', 'A bicycle sign', 'A bicycle bell'],
   laundry: ['Laundry', 'A washing machine', 'A washer spinning'],
   bell: ['Bell', 'A hanging gold bell', 'A bell ringing'],
   suitcase: ['Suitcase', 'A red suitcase sign', 'Bags rolling along'],
@@ -97,7 +97,7 @@ function starts(map: District) {
     map.par = Math.max(map.par, 4 + Math.ceil(direct[index(spawn)] / 3))
     for (const rider of pair) orders.push({
       id: map.id + '-' + rider.id, map, spawn, start: rider.id,
-      opening: "I'm outside " + rider.facts.beside + ', by the crossing.',
+      opening: "I'm outside " + rider.facts.beside + '.',
     })
   }
   return orders
