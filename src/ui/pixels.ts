@@ -29,6 +29,7 @@ export function logo() {
 }
 
 const icons: Record<string,string> = {
+  lock:'M3 7V3h2V1h6v2h2v4h2v8H1V7zM5 7h6V4h-1V3H6v1H5zM7 9h2v4H7z',
   full:'M1 1h6v2H3v4H1zM9 1h6v6h-2V3H9zM1 9h2v4h4v2H1zM13 9h2v6H9v-2h4z',
   camera:'M0 4h4V2h8v2h4v10H0zM5 6h6v6H5zM6 7h4v4H6z',
   up:'M7 1h2v2h2v2h2v2h2v2h-4V7H9v8H7V7H5v2H1V7h2V5h2V3h2z',

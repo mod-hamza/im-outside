@@ -135,17 +135,19 @@ refreshBook()
 function levels(){
   const {stamps,next,total,rank,unlocked}=routeBook()
   const upcoming=themes.find(t=>t.at>total)
-  modal('Delivery book',`<small>${rank} · ★ ${total}/36</small><p>Deliver to open the next level. Earn extra stamps for speed and a clean run.</p>`)
+  modal('Delivery book',`<small>${rank} · ★ ${total}/36</small><p>Deliver to unlock the next level.</p>`)
   for(let i=0;i<orders.length;i+=4){
     const row=document.createElement('div')
-    row.className='chapter'
-    row.innerHTML=`<small>${i/4+1} · ${orders[i].map.name}</small>`
+    const {map,start}=orders[i]
+    row.className='chapter district'
+    row.innerHTML=`<small>${map.name} · Par ${map.par} s</small>`
+    row.append(badge(map,start))
     for(let j=i;j<i+4;j++){
       const b=document.createElement('button')
       b.disabled=next!==-1 && j>next && !stamps[j]
       b.className=next===j?'gold':''
-      b.setAttribute('aria-label',`Level ${j+1}, ${stamps[j]} stamps`)
-      b.innerHTML=`${String(j+1).padStart(2,'0')}<span>${b.disabled?'Locked':'★'.repeat(stamps[j])+'☆'.repeat(3-stamps[j])}</span>`
+      b.setAttribute('aria-label',`Level ${j+1}, ${stamps[j]} stamps${b.disabled?', locked':''}`)
+      b.innerHTML=`${j+1}<span>${b.disabled?icon('lock'):'★'.repeat(stamps[j])+'☆'.repeat(3-stamps[j])}</span>`
       b.onclick=()=>begin(orders[j],'quick','',true)
       row.append(b)
     }
@@ -338,7 +340,7 @@ button('help').onclick=()=>{
 function sideStreets(){
   const {districts,cleared,next}=streets(progress)
   modal('Side streets',`<small>${cleared} / 40 deliveries · 10 districts</small>
-    <p>Two curbs share a sign. Both are the same walk away. Pick a turn that brings the rider closer.</p>`)
+    <p>Two curbs share a sign. Guide the rider closer.</p>`)
   if(next)option((cleared===40?'Improve':'Play')+' street '+next.number+' · '+next.order.map.name,()=>begin(next.order),'gold')
   for(const {map,runs} of districts){
     const row=document.createElement('div')
@@ -357,7 +359,7 @@ function sideStreets(){
       const play=option('',()=>begin(order))
       play.dataset.street=String(number)
       play.setAttribute('aria-label',`Street ${number}, ${map.name}, ${stamps} stamps`)
-      play.innerHTML=`${String(number).padStart(2,'0')}<span>${'★'.repeat(stamps)+'☆'.repeat(3-stamps)}</span>`
+      play.innerHTML=`${number}<span>${'★'.repeat(stamps)+'☆'.repeat(3-stamps)}</span>`
       row.append(play)
     }
     panel.append(row)
