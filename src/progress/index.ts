@@ -112,6 +112,7 @@ export function createProgress(storage?: Store) {
     },
     daily(day: string, live?: boolean, order?: Order) {
       const matches = (s: Summary) => s.day === day && s.mode === 'daily' &&
+        (!order || (s.mapId === order.map.id && s.orderId === order.id && s.version === order.map.version)) &&
         (live === undefined || s.live === live)
       const first = data.firsts.find(matches)
       const best = data.bests.filter(matches).sort(rank).at(0)
