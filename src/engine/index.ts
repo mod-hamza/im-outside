@@ -1,5 +1,5 @@
 import type { Engine, Mode, Order, Point, Run, Stop } from '../shared'
-import { clear, explore, gap, heading, open, route, tileOf } from './grid'
+import { clear, explore, gap, heading, key, open, route, tileOf, toward } from './grid'
 
 const STEP = 1/60
 const WALK = 3
@@ -31,6 +31,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
   const known = new Set<string>()
   const checked = new Set<string>()
   let path:Point[] = []
+  let wish:Point | null = null // A tapped street the player has not seen yet.
   let ride:Point[] = []
   let overlap = 0
   let seenFrom = tileOf(state.player)
@@ -101,11 +102,28 @@ export function createEngine(order:Order,mode:Mode):Engine {
     }
   }
 
+  // Routes only through tiles the player has seen, so a tap never solves the way around a wall.
+  // A tap on an unseen street heads for the closest seen spot, and carries on once it comes into view.
+  function go(goal:Point) {
+    if (!open(grid,goal.x,goal.y)) return false
+    const seen = known.has(key(goal.x,goal.y))
+    const near = seen ? goal : toward(grid,state.player,goal,known)
+    const found = near && route(grid,state.player,near,known)
+    if (!found) return false
+    const p = state.player, [here,next] = found
+    if (next) found[0] = next.y === here.y ? {x:p.x,y:here.y} : {x:here.x,y:p.y}
+    else found.unshift({x:here.x,y:p.y})
+    path = found
+    wish = seen ? null : goal
+    return true
+  }
+
   function walk(input:Point,seconds:number) {
     const was = {...state.player}
     const length = Math.hypot(input.x,input.y)
     if (length > 0) {
       path = []
+      wish = null
       steer(input,length,WALK*seconds)
       state.walked += gap(was,state.player)
     } else if (path.length) {
@@ -119,6 +137,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
     if (t.x !== seenFrom.x || t.y !== seenFrom.y) {
       seenFrom = t
       explore(grid,t,EXPLORE,known)
+      if (wish && known.has(key(wish.x,wish.y))) go(wish)
     }
   }
 
@@ -154,17 +173,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
       const steps = Math.max(1,Math.ceil(seconds/STEP-TINY)), size = seconds/steps
       for (let i = 0; i < steps && !over(); i++) step(Math.min(size,state.remaining),input)
     },
-    // Routes only through tiles the player has seen, so a tap never solves the way around a wall.
-    walkTo(point) {
-      if (over()) return false
-      const found = route(grid,state.player,point,known)
-      if (!found) return false
-      const p = state.player, [here,next] = found
-      if (next) found[0] = next.y === here.y ? {x:p.x,y:here.y} : {x:here.x,y:p.y}
-      else found.unshift({x:here.x,y:p.y})
-      path = found
-      return true
-    },
+    walkTo: point => !over() && go(tileOf(point)),
     turn(to) {
       if (over() || state.target !== null) return false
       const edge = find(state.stop)!.edges.find(e => e.to === to)

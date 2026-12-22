@@ -18,19 +18,20 @@ function steer(g:Engine,path:Point[],dt = 1/60) {
   }
   for (let t = 0; t < 0.3 && !over(g); t += dt) g.tick(dt,still)
 }
-// Taps the furthest tile on the route that the engine accepts, then repeats from there.
+// Taps the furthest tile of the route in plain view, then repeats from there.
 function tap(g:Engine,path:Point[]) {
   for (let from = 0; from < path.length-1 && !over(g);) {
     let next = path.length-1
-    while (next > from && !g.walkTo(path[next])) next--
-    if (next === from) return
+    while (next > from+1 && !inOpenView(g.state.order,path[from],path[next])) next--
+    expect(g.walkTo(path[next])).toBe(true)
     for (let i = 0; i < 3000 && !over(g) && gap(g.state.player,path[next]) > 1e-6; i++) g.tick(1/60,still)
     from = next
   }
   for (let i = 0; i < 20 && !over(g); i++) g.tick(1/60,still)
 }
-// Some curbs sit in the open beyond the six tiles at which the rider is drawn.
+// A straight, unblocked line within the ten tiles or so that fit on screen.
 function inOpenView(o:Order,a:Point,b:Point) {
+  if (gap(a,b) > 10) return false
   for (let i = 0; i <= 200; i++) {
     const c = cell(o,{x:a.x+(b.x-a.x)*i/200,y:a.y+(b.y-a.y)*i/200})
     if (c !== '.' && c !== '=') return false
@@ -46,8 +47,6 @@ describe.each(orders.map(o => [o.id,o] as const))('%s',(_,order) => {
       const g = createEngine(order,mode)
       for (let i = 0; i < 120; i++) g.tick(1/60,still)
       expect(g.state).toMatchObject({phase:'ready',visible:false,remaining:mode === 'quick' ? 45 : 40,walked:0})
-      const curb = at(order,order.start).at
-      if (!inOpenView(order,order.spawn,curb)) expect(g.walkTo(curb)).toBe(false)
     }
   })
 
