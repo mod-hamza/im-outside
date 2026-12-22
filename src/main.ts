@@ -1,7 +1,8 @@
 import './style.css'
 import { createTitle } from './title'
 import { createEngine } from './engine'
-import { createView } from './art'
+import { journey, themes } from './progress/levels'
+import { createView, selfie } from './art'
 import { play, mute } from './audio'
 import { orders } from './world/orders'
 import { createProgress, dailyOrder, quickOrder } from './progress'
@@ -26,12 +27,85 @@ const keys=new Set<string>()
 const intro=orders[0]
 let engine=createEngine(intro,'quick')
 let day='', link:Link={draft:'',live:false,attempts:0}
-let clues:{revision:number, label:string, fact:string}[]=[]
+let clues:{revision:number, label:string, fact:string, picture?:HTMLCanvasElement}[]=[]
 let radio:ReturnType<typeof openRadio>|undefined
 let previous=0, stepAt=0, nearest=Infinity, tipUntil=0
 let phase:'home'|'street'|'result'='home'
 let held: { id:number, x:number, y:number, since:number }|undefined
 let shareText=''
+
+const routeBook=()=>journey(orders,progress)
+let chapter=false
+let skin='dusk'
+try {skin=localStorage.getItem('im-outside.theme')||'dusk'} catch { /* memory only */ }
+function refreshBook(){
+  const {next,unlocked,total}=routeBook()
+  if(!unlocked.some(t=>t.id===skin))skin='dusk'
+  document.documentElement.dataset.theme=skin
+  button('levels').innerHTML=`<span>${next<0?'All levels cleared':'Levels · '+(next+1)+' / '+orders.length}</span><span>★ ${total}/36</span>`
+}
+refreshBook()
+function levels(){
+  const {stamps,next,total,rank,unlocked}=routeBook()
+  const upcoming=themes.find(t=>t.at>total)
+  modal('Delivery book',`<small>${rank} · ★ ${total}/36</small><p>Deliver to open the next level. Earn extra stamps for speed and a clean run.</p>`)
+  for(let i=0;i<orders.length;i+=4){
+    const row=document.createElement('div')
+    row.className='chapter'
+    row.innerHTML=`<small>${i/4+1} · ${orders[i].map.name}</small>`
+    for(let j=i;j<i+4;j++){
+      const b=document.createElement('button')
+      b.disabled=next!==-1 && j>next && !stamps[j]
+      b.className=next===j?'gold':''
+      b.setAttribute('aria-label',`Level ${j+1}, ${stamps[j]} stamps`)
+      b.innerHTML=`${String(j+1).padStart(2,'0')}<span>${b.disabled?'Locked':'★'.repeat(stamps[j])+'☆'.repeat(3-stamps[j])}</span>`
+      b.onclick=()=>begin(orders[j],'quick','',true)
+      row.append(b)
+    }
+    panel.append(row)
+  }
+  const theme=option('',()=>{
+    skin=unlocked[(unlocked.findIndex(t=>t.id===skin)+1)%unlocked.length].id
+    try {localStorage.setItem('im-outside.theme',skin)}catch{ /* memory only */ }
+    refreshBook()
+    theme.textContent='Theme · '+unlocked.find(t=>t.id===skin)!.name
+  })
+  theme.textContent='Theme · '+unlocked.find(t=>t.id===skin)!.name
+  theme.disabled=unlocked.length<2
+  if(upcoming) panel.insertAdjacentHTML('beforeend',`<small>${upcoming.name} theme at ${upcoming.at} stamps</small>`)
+}
+button('levels').onclick=levels
+async function fullscreen(){
+  try {
+    if(document.fullscreenElement)await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {modal('Fullscreen unavailable','<p>You can still play in the current window.</p>')}
+}
+const fullLabel=()=>document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'
+button('full').hidden=!document.fullscreenEnabled
+button('full').onclick=fullscreen
+document.addEventListener('fullscreenchange',()=>{
+  button('full').setAttribute('aria-label',fullLabel())
+  if(sheet.open && el('switchFull'))text('switchFull',fullLabel())
+})
+
+function takePhoto(){
+  const s=engine.state
+  if(s.target || s.phase==='lost' || s.phase==='won')return
+  const photo=document.createElement('canvas')
+  if(!selfie(photo,s))return
+  const stop=s.order.map.stops.find(p=>p.id===s.stop)!
+  photo.setAttribute('role','img')
+  photo.setAttribute('aria-label','Rider beside '+stop.facts.above)
+  commit({action:'call',ask:'above'},false)
+  if(engine.state.phase==='lost')return
+  const clue=clues.at(-1)!
+  clue.picture=photo
+  modal('Rider photo')
+  panel.append(photo)
+  panel.insertAdjacentHTML('beforeend',`<p>${stop.facts.above}. Saved in Clues.</p>`)
+  option('Back to the street',close,'gold')
+}
 
 function preferences(){
   const {sound,reducedMotion}=progress.preferences
@@ -82,6 +156,7 @@ function option(label:string, fn:()=>void, style=''){
 }
 function showMenu(){
   close()
+  refreshBook()
   phase='home'
   home.hidden=false
   game.hidden=true
@@ -97,7 +172,9 @@ function pause(){
   if(phase!=='street') return
   modal('Paused')
   option('Continue',close,'mint')
+  if(document.fullscreenEnabled)option(fullLabel(),fullscreen).id='switchFull'
   option('Restart order',()=>abandon(retry))
+  option('Levels',()=>abandon(levels))
   option('Districts',()=>abandon(districts))
   const volume=()=>progress.preferences.sound?'Sound on':'Sound off'
   const toggle=option(volume(),()=>{sound();toggle.textContent=volume()})
@@ -150,7 +227,8 @@ button('daily').onclick=()=>{
   <p>${record.first?'First clear '+(record.first.tenths/10).toFixed(1)+' s · Best '+(record.best!.tenths/10).toFixed(1)+' s':'No clear today'} · Streak ${progress.streak()}</p>`)
   option('Start daily',()=>begin(daily.order,'daily',daily.day),'gold')
 }
-function begin(order:Order, mode:Mode='quick', date=''){
+function begin(order:Order, mode:Mode='quick', date='', level=false){
+  chapter=level
   close()
   engine=createEngine(order,mode)
   day=date
@@ -161,7 +239,7 @@ function begin(order:Order, mode:Mode='quick', date=''){
   phase='street'
   home.hidden=el('results').hidden=el('legend').hidden=el('tap').hidden=true
   game.hidden=el('radio').hidden=el('pause').hidden=el('hint').hidden=false
-  text('mode',mode==='daily'?'Daily · '+day:'Quick search')
+  text('mode',chapter?'Level '+(orders.indexOf(order)+1):mode==='daily'?'Daily · '+day:'Quick search')
   text('district',order.map.name)
   text('hint',matchMedia('(pointer: coarse)').matches?'Tap a street or hold an edge':'Walk with arrows or click the street')
   button('receipt').textContent='Clues'
@@ -174,9 +252,14 @@ function begin(order:Order, mode:Mode='quick', date=''){
   view.draw(engine.state,previous)
   canvas.focus({preventScroll:true})
 }
-function retry(){begin(engine.state.order,engine.state.mode,day)}
+function retry(){begin(engine.state.order,engine.state.mode,day,chapter)}
 button('retry').onclick=retry
-button('next').onclick=()=>begin(quickOrder(orders,engine.state.order.map.id,engine.state.order.id))
+button('next').onclick=()=>{
+  const next=routeBook().next
+  if(chapter && next!==-1)return begin(orders[next],'quick','',true)
+  if(chapter)return levels()
+  begin(quickOrder(orders,engine.state.order.map.id,engine.state.order.id))
+}
 button('share').onclick=async()=>{
   try{ await navigator.clipboard.writeText(shareText);text('share','Copied!') }
   catch{modal('Your result');const line=document.createElement('p');line.textContent=shareText;panel.append(line)}
@@ -187,6 +270,7 @@ function finish(){
   release()
   const s=engine.state
   const won=s.phase==='won'
+  const oldTotal=routeBook().total
   const {score,improved,best}=progress.record(s,link.live,day)
   const first=s.order.map.stops.find(p=>p.id===s.order.start)!
   const apart=Math.hypot(s.order.spawn.x-first.at.x,s.order.spawn.y-first.at.y)
@@ -196,11 +280,15 @@ function finish(){
   el('pause').hidden=el('radio').hidden=el('tap').hidden=el('hint').hidden=true
   el('results').hidden=el('legend').hidden=false
   el('next').hidden=s.mode==='daily'
+  const book=routeBook()
+  const unlock=themes.find(t=>t.at>oldTotal&&t.at<=book.total)
+  if(s.mode==='quick' && won && s.order===intro)chapter=true
+  text('next',chapter?(book.next===-1?'Levels':'Level '+(book.next+1)):'New order')
   text('outcome',won?'Delivered hot!':'Food got cold')
   text('medal','★'.repeat(score.stamps)+'☆'.repeat(3-score.stamps)+' · '+elapsed+' · '+callCount(s.calls))
   text('stats',Number(apart.toFixed(1))+' tiles apart. '+walk+' to walk to the original curb. You walked '+s.walked.toFixed(1)+'.')
   text('best',best?(improved?'New best':'Best')+' · '+(best.tenths/10).toFixed(1)+' s · '+(best.live?'Live':'Local'):'Closest gap · '+nearest.toFixed(1)+' tiles')
-  text('advice',score.missing.join(' ') || 'All three stamps! Can you beat your time?')
+  text('advice',unlock?'Unlocked '+unlock.name+'! Pick it in Levels. '+score.missing.join(' '):score.missing.join(' ') || 'All three stamps! Can you beat your time?')
   shareText=`I'm Outside · ${day || s.order.map.name} · ${won?'Delivered':'Cold'} · ${elapsed} · ${score.stamps}/3 stamps`
   button('retry').focus({preventScroll:true})
 }
@@ -214,8 +302,8 @@ function horn(){
   if(engine.state.horns!==before)play('horn')
   update()
 }
-button('horn').onclick=horn
-button('inspect').onclick=()=>say(engine.inspect(),'Street')
+button('horn').onclick=()=>{horn();canvas.focus({preventScroll:true})}
+button('inspect').onclick=()=>{say(engine.inspect(),'Street');canvas.focus({preventScroll:true})}
 button('receipt').onclick=()=>{
   modal('Clue receipt',`<small>${engine.state.order.map.name} · ${callCount(engine.state.calls)}</small><p>${engine.state.order.opening}</p>`)
   for(const clue of clues){
@@ -226,6 +314,7 @@ button('receipt').onclick=()=>{
     value.textContent=clue.fact
     line.append(value)
     panel.append(line)
+    if(clue.picture)panel.append(clue.picture)
   }
   if(!clues.length)panel.insertAdjacentHTML('beforeend','<p>Ask about a landmark to save a clue here.</p>')
   option('Back to the street',close,'gold')
@@ -259,7 +348,7 @@ function call(focus:Parameters<typeof openRadio>[5]){
   if(s.target)return say('On my way. Call again when I stop.')
   if(s.mode==='daily'&&s.calls)return say('Daily call used. Follow your clue or listen for the horn.')
   modal(focus==='guide'?'Guide your rider':'Call your rider')
-  radio=openRadio(panel,s,link,progress.preferences.sound,commit,focus)
+  radio=openRadio(panel,s,link,progress.preferences.sound,commit,focus,takePhoto)
 }
 button('call').onclick=()=>call('ask')
 button('guide').onclick=()=>call('guide')
@@ -282,7 +371,8 @@ window.addEventListener('keydown',e=>{
     if(key==='v'&&radio&&!(e.target instanceof HTMLInputElement)&&!e.repeat)radio.toggle()
     return
   }
-  if(e.repeat){if(movement.includes(key))e.preventDefault();return}
+  if(e.repeat && !movement.includes(key))return
+  if(phase==='home'&&key==='enter'&&e.target===document.body){e.preventDefault();begin(intro);return}
   if(phase==='result'&&key==='r')return retry()
   if(phase!=='street')return
   if(movement.includes(key)){
@@ -339,6 +429,8 @@ function frame(ms:number){
       let input={x:down('d','arrowright')-down('a','arrowleft'),y:down('s','arrowdown')-down('w','arrowup')}
       if(held && ms-held.since>260 && !keys.size)input=edge(held)
       const before=s.remaining, target=s.target, horns=s.cooldown
+      // A long frame must not turn one held key into an uncontrolled walk.
+      if(dt>1.5 && s.phase==='playing'){pause();requestAnimationFrame(frame);return}
       engine.tick(dt,input)
       nearest=Math.min(nearest,Math.hypot(s.player.x-s.rider.x,s.player.y-s.rider.y))
       if(s.walked-stepAt>=1.35){play('step');stepAt=s.walked}

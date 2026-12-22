@@ -20,7 +20,7 @@ export async function connected() {
 }
 
 export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
-  commit:Action, focus:'guide'|'text'|'mic'|'ask') {
+  commit:Action, focus:'guide'|'text'|'mic'|'ask', photo:()=>void) {
   const stop = s.order.map.stops.find(p=>p.id===s.stop)!
   const cap = s.mode==='daily' ? 1 : 2
   const turns = stop.edges.map((edge,i)=>{
@@ -33,7 +33,7 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
     <form><input type="text" autocomplete="off" maxlength="140" aria-label="Message to rider" placeholder="Try “turn right”"><button class="gold">Send</button></form>
     <div class="line"><button id="mic">Voice</button><span id="notice" role="status"></span></div>
     <div class="disclosure"></div>
-    <div class="turns">${turns.join('')}<button id="stay">Stay</button></div>
+    <div class="turns">${turns.join('')}<div class="pair"><button id="stay">Stay</button><button id="photo" class="mint">Send photo</button></div></div>
     <div class="quick">${Object.entries(questions).map(([key,label])=>`<button data-ask="${key}">${label}</button>`).join('')}<button id="beep">Honk</button></div>`
   const form=panel.querySelector('form')!
   const input=form.querySelector('input')!
@@ -42,6 +42,7 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
   const disclosure=panel.querySelector<HTMLElement>('.disclosure')!
   const send=form.querySelector('button')!
   let task:AbortController|undefined, clip:ReturnType<typeof capture>|undefined
+  let stageName=''
   let available=false, closed=false, audioMs=0
   function cancel() {
     task?.abort()
@@ -82,11 +83,16 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
   input.oninput=()=>{link.draft=input.value}
   input.onfocus=()=>{if(clip){cancel();enable()}}
   mic.onclick=async()=>{
-    if(clip){clip.stop();return}
+    if(clip){
+      if(stageName==='recording') clip.stop()
+      else {cancel();enable();input.focus()}
+      return
+    }
     if(task || !available || link.attempts>=cap) return
     const controller=task=new AbortController()
     mute(true)
     clip=capture(controller.signal,stage=>{
+      stageName=stage
       mic.textContent=stage==='recording'?'Stop':'Cancel'
       notice.textContent={permission:'Allow the microphone, or type instead.',recording:'Listening… Tap Stop to finish.',sending:'Transcribing…'}[stage]
     })
@@ -142,6 +148,7 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
   panel.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach(b=>{
     b.onclick=()=>choose({action:'call',to:stop.edges[Number(b.dataset.turn)].to})
   })
+  panel.querySelector<HTMLButtonElement>('#photo')!.onclick=photo
   panel.querySelector<HTMLButtonElement>('#stay')!.onclick=()=>choose({action:'hold'})
   panel.querySelector<HTMLButtonElement>('#beep')!.onclick=()=>choose({action:'honk'})
   if (focus==='text') input.focus()
