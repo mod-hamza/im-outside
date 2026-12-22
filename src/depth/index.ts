@@ -3,6 +3,7 @@ import {
   Plane, Raycaster, RingGeometry, Scene, Sprite, Vector2, Vector3, WebGLRenderer, type Group,
 } from 'three'
 import type { Point, Run, View } from '../shared'
+import { Resolution } from './resolution'
 import { Compass } from './compass'
 import { district } from './district'
 import { customer, scooter } from './people'
@@ -67,19 +68,23 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
   const ray = new Raycaster(), screen = new Vector2(), plane = new Plane(new Vector3(0,1,0),0)
   const target = new Vector3()
 
-  function resize() {
+  const resolution=new Resolution()
+  let scale=1
+  function resize(ms:number) {
+    resolution.sample(ms)
     const w = canvas.clientWidth, h = canvas.clientHeight
-    if (!w || !h || (w===width && h===height)) return
+    if (!w || !h || (w===width && h===height && scale===resolution.scale)) return
+    scale=resolution.scale
     width=w
     height=h
-    const ratio = Math.min(1.5,devicePixelRatio,960/w,720/h)
+    const ratio = Math.min(1.5,devicePixelRatio,960/w,720/h)*scale
     renderer.setSize(Math.round(w*ratio),Math.round(h*ratio),false)
     camera.aspect=w/h
     camera.updateProjectionMatrix()
   }
 
   function draw(s:Run, ms:number) {
-    resize()
+    resize(ms)
     const map=s.order.map, {x,y:z} = s.player
     if (!town || run?.order.map !== map) {
       if (town) remove(town.root)
@@ -126,6 +131,8 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       fog.far=distance+(map.id==='bazaar' ? 14 : 22)
     }
 
+    // The low roofs behind the play area never cover the customer.
+    town.skyline.visible=!reveal
     for (const {object,x:bx,z:bz,min,streetEdge} of town.folds) {
       const front = (bx-x)*dx+(bz-z)*dz
       const cross = Math.abs((bx-x)*dz-(bz-z)*dx)
@@ -139,7 +146,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       const hide = clamp((front+.4)*2)*clamp((1.23-cross)*4)
       site.visible=!reveal
       material.uniforms.fade.value = 1-.84*hide
-      badge.visible=!reveal && (hide<.7 || front<1.32)
+      badge.visible=!reveal && (hide<.7 || front<.56)
       for (let i=0;i<steam.length;i++) {
         const {mesh,mist}=steam[i]
         const phase=((calm ? 0 : ms/1280)+i/3)%1
