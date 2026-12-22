@@ -530,7 +530,7 @@ function commit(decision:Decision, live:boolean){
     button('receipt').innerHTML=icon('receipt')+'Clues '+clues.length
   }
   if(edge && engine.turn(edge.to))lines.push('On my way to '+edge.sign+'.')
-  say(lines.join(' '),live?'Rider · Live':'Rider · −2 s')
+  say(lines.join(' '),live?'Rider · Live':'Rider · −1 s')
   update()
   if(s.phase==='lost')finish()
 }

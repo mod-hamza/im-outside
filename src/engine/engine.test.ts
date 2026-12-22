@@ -105,23 +105,23 @@ describe('clock', () => {
     expect(g.state.player).toEqual(at)
     expect([g.turn('bread'),g.charge(),g.walkTo(p(20,14))]).toEqual([false,false,false])
   })
-  it('charges two seconds and can end the order', () => {
+  it('charges one second and can end the order', () => {
     const g = start()
     expect(g.charge()).toBe(true)
-    expect(g.state).toMatchObject({phase:'playing',remaining:43,calls:1})
-    run(g,42)
+    expect(g.state).toMatchObject({phase:'playing',remaining:44,calls:1})
+    run(g,43)
     g.charge()
     expect(g.state).toMatchObject({phase:'lost',remaining:0})
   })
 })
 
 describe('scooter', () => {
-  it('rides the 14 tile leg in 3.5 seconds and rejects turns in transit', () => {
+  it('rides the 14 tile leg in 2.33 seconds and rejects turns in transit', () => {
     const g = start()
     expect(g.turn('nowhere')).toBe(false)
     expect(g.turn('bread')).toBe(true)
     expect(g.state).toMatchObject({target:'bread',facing:'W',revision:1,calls:0,remaining:45})
-    run(g,3.5-1/60)
+    run(g,14/6-1/60)
     expect(g.state.target).toBe('bread')
     expect(g.turn('tea')).toBe(false)
     g.tick(1/60,still)
@@ -177,7 +177,7 @@ describe('limits', () => {
     d.honk(); run(d,6); d.honk()
     expect(d.state.horns).toBe(1)
     expect([d.charge(),d.charge()]).toEqual([true,false])
-    expect(d.state).toMatchObject({calls:1,remaining:38})
+    expect(d.state).toMatchObject({calls:1,remaining:39})
   })
   it('gives distance bands and a broad side only', () => {
     expect(start('quick',{spawn:p(12,14)}).honk()).toBe('Beep! Nearby, towards the right.')

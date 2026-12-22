@@ -24,9 +24,9 @@ export function scene(request: RadioRequest) {
   const stop = order.map.stops.find(s => s.id === request.stop)
   if (!stop) return null
   // Departure and arrival each increment revision. Only a parked rider may answer.
-  // Even a 45-second order cannot pay for more than 22 two-second directions.
+  // Even a 45-second order cannot pay for more than 44 one-second directions.
   const { revision, facing } = request
-  if (!Number.isInteger(revision) || revision < 0 || revision > 44 || revision % 2) return null
+  if (!Number.isInteger(revision) || revision < 0 || revision > 88 || revision % 2) return null
   if (!revision) return order.start === stop.id && stop.facing === facing ? { stop, map: order.map } : null
 
   let possible = new Set([order.start])

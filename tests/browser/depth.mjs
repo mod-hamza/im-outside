@@ -64,7 +64,7 @@ export async function depth(page) {
     await page.tap('#pause')
     await page.getByRole('button', { name: 'Switch to ' + view }).tap()
     await expect(page.locator(canvas)).toBeVisible()
-    await expect(page.locator('#heat')).toHaveText('43 s')
+    await expect(page.locator('#heat')).toHaveText('44 s')
     await expect(page.locator('#receipt')).toContainText('1')
   }
 }

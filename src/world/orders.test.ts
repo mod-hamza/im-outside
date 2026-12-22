@@ -126,7 +126,7 @@ test('two tiles apart, 30 to walk, 16 after the rider turns right', () => {
   expect(distance(intro.map, intro.spawn, tea.pickup)).toBe(30)
   const leg = tea.edges.find(e => e.to === 'bread')!
   expect(leg.path).toEqual([tea.at, p(6, 12)])
-  expect(gap(leg.path[0], leg.path[1]) / 4).toBe(3.5)
+  expect(gap(leg.path[0], leg.path[1])).toBe(14)
   expect(distance(intro.map, intro.spawn, leg.path[1])).toBe(16)
   expect(rider(orders[1]).facts.above).toContain('fish')
   expect(rider(orders[1]).facing).toBe('N')

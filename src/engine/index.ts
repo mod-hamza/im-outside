@@ -4,13 +4,13 @@ import { clear, explore, gap, heading, key, open, route, tileOf, toward } from '
 const STEP = 1/60
 const WALK = 3
 const RUN = 4.5
-const RIDE = 4
+const RIDE = 6 // Faster than a runner, or calling the rider over is never worth it.
 const BODY = 0.3 // half the player's width in tiles
 const SIGHT = 6
 const EXPLORE = 12
 const REACH = 1.25
 const HOLD = 0.25
-const CALL_COST = 2
+const CALL_COST = 1
 const HORN_WAIT = 5
 const TINY = 1e-9
 
@@ -201,7 +201,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
       if (over() || (mode === 'daily' && state.calls >= 1)) return false
       state.phase = 'playing'
       state.calls++
-      state.remaining = Math.max(0,state.remaining-CALL_COST)
+      state.remaining = spend(state.remaining,CALL_COST)
       if (state.remaining === 0) finish('lost')
       return true
     },

@@ -40,7 +40,7 @@ export async function keyboard(page) {
   await page.keyboard.press('q')
   await expect(page.locator('#mic')).toBeDisabled()
   await page.click('[data-ask=above]')
-  await heat(page, 43)
+  await heat(page, 44)
   await page.keyboard.press('g')
   await page.click('[data-turn="0"]')
   await page.click('#receipt')
@@ -134,7 +134,7 @@ export async function photo(page) {
   await page.click('#start')
   await page.click('#call')
   await page.click('#photo')
-  await heat(page, 43)
+  await heat(page, 44)
   const image = page.getByRole('img', { name: /rider beside.*tank/i })
   await expect(image).toBeVisible()
   await page.click('#close')
@@ -200,7 +200,7 @@ export async function daily(page, vite) {
   await expect(page.locator('#message')).toContainText(/one horn/i)
   await page.click('#call')
   await page.click('[data-ask=above]')
-  await heat(page, 38)
+  await heat(page, 39)
   await advance(page, 2100)
   await page.click('#pause')
   await button(page, 'Restart order')
@@ -276,7 +276,7 @@ function turn(order) {
     const keys = route(order, to)
     const tiles = path.slice(1).reduce((total, p, i) =>
       total + Math.abs(p.x - path[i].x) + Math.abs(p.y - path[i].y), 0)
-    return { index, keys, rideMs: tiles * 250, time: Math.max(tiles / 4, keys.length / 3) }
+    return { index, keys, rideMs: tiles * 1000 / 6, time: Math.max(tiles / 6, keys.length / 3) }
   })
   return turns.sort((a, b) => a.time - b.time)[0]
 }

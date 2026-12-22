@@ -34,7 +34,7 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
   })
   const tools={above:'up',beside:'search',across:'map',sound:'sound',facing:'turn'}
   panel.innerHTML = `
-    <small>Paused · −2 s per call</small>
+    <small>Paused · −1 s per call</small>
     <div class="turns">${turns.join('')}</div>
     <div class="pair"><button id="photo" class="mint">${icon('camera')} Photo</button><button id="stay">${icon('pause')} Stay</button></div>
     <button id="moreCall" hidden>${icon('call')} Call instead</button>

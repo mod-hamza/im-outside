@@ -93,13 +93,13 @@ describe.each(orders.map(o => [o.id,o] as const))('%s',(_,order) => {
 
 const maps = [...new Map(orders.map(o => [o.map.id,o])).values()]
 describe.each(maps.map(o => [o.map.id,o] as const))('%s roads',(_,order) => {
-  it('rides every edge on the road at 4 tiles per second and refuses moves in transit',() => {
+  it('rides every edge on the road at 6 tiles per second and refuses moves in transit',() => {
     for (const from of order.map.stops) for (const edge of from.edges) {
       const g = createEngine({...order,start:from.id},'quick')
       const length = edge.path.slice(1).reduce((sum,p,i) => sum+gap(edge.path[i],p),0)
       expect(g.turn(edge.to)).toBe(true)
       const {revision} = g.state
-      const ticks = Math.round(length/4*60)
+      const ticks = Math.round(length/6*60)
       for (let i = 0; i < ticks-1; i++) {
         g.tick(1/60,still)
         expect(cell(order,g.state.rider)).toBe('=')
@@ -152,16 +152,16 @@ describe('clock',() => {
     })
     expect(Math.max(...left)-Math.min(...left)).toBeLessThan(0.25)
   })
-  it('costs two seconds a call and lets the last call lose the order',() => {
+  it('costs one second a call and lets the last call lose the order',() => {
     const g = createEngine(order,'quick')
-    for (let i = 1; i <= 22; i++) {
+    for (let i = 1; i <= 44; i++) {
       expect(g.charge()).toBe(true)
-      expect(g.state).toMatchObject({calls:i,remaining:45-2*i})
+      expect(g.state).toMatchObject({calls:i,remaining:45-i})
     }
     g.charge()
     expect(g.state).toMatchObject({phase:'lost',remaining:0})
     expect(g.charge()).toBe(false)
-    expect(g.state.calls).toBe(23)
+    expect(g.state.calls).toBe(45)
   })
   it('leaves shared orders untouched after every kind of play',() => {
     const before = JSON.stringify(orders)
