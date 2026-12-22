@@ -3,6 +3,7 @@ import { clear, explore, gap, heading, key, open, route, tileOf, toward } from '
 
 const STEP = 1/60
 const WALK = 3
+const RUN = 4.5
 const RIDE = 4
 const BODY = 0.3 // half the player's width in tiles
 const SIGHT = 6
@@ -119,16 +120,17 @@ export function createEngine(order:Order,mode:Mode):Engine {
     return true
   }
 
-  function walk(input:Point,seconds:number) {
+  function walk(input:Point,seconds:number,run:boolean) {
+    const budget = (run ? RUN : WALK)*seconds
     const was = {...state.player}
     const length = Math.hypot(input.x,input.y)
     if (length > 0) {
       path = []
       wish = null
-      steer(input,length,WALK*seconds)
+      steer(input,length,budget)
       state.walked += gap(was,state.player)
     } else if (path.length) {
-      follow(state.player,path,WALK*seconds)
+      follow(state.player,path,budget)
       state.walked += Math.abs(state.player.x-was.x)+Math.abs(state.player.y-was.y)
     }
     if (gap(was,state.player) <= TINY) return
@@ -156,9 +158,9 @@ export function createEngine(order:Order,mode:Mode):Engine {
 
   const reaches = (at:Point,s:Stop) => gap(at,s.pickup) <= REACH && clear(grid,at,s.pickup)
 
-  function step(seconds:number,input:Point) {
+  function step(seconds:number,input:Point,run:boolean) {
     const was = {...state.player}
-    walk(input,seconds)
+    walk(input,seconds,run)
     state.cooldown = spend(state.cooldown,seconds)
     if (state.phase !== 'playing') return
     const parked = drive(seconds)
@@ -174,10 +176,12 @@ export function createEngine(order:Order,mode:Mode):Engine {
 
   return {
     state,
-    tick(seconds,input) {
+    tick(seconds,input,run=false) {
       if (!(seconds > 0) || !Number.isFinite(seconds) || !Number.isFinite(input.x+input.y)) return
+      const before = state.walked
       const steps = Math.max(1,Math.ceil(seconds/STEP-TINY)), size = seconds/steps
-      for (let i = 0; i < steps && !over(); i++) step(Math.min(size,state.remaining),input)
+      for (let i = 0; i < steps && !over(); i++) step(Math.min(size,state.remaining),input,run)
+      state.running = run && state.walked>before && !over()
     },
     walkTo: point => !over() && go(tileOf(point)),
     turn(to) {

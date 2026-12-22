@@ -22,7 +22,7 @@
         <strong class="tag">Two gates. One wrong pin.</strong>
         <div class="incoming">
           <i data-icon="scooter"></i>
-          <div><small>Rider · now</small><div>“I'm outside. Gate 2, beside the tea stall.”</div></div>
+          <div><small>Rider · now</small><div>“I’m outside Gate 2.”</div></div>
         </div>
         <button id="start" class="gold" data-icon="play">Find my food</button>
         <button id="levels"></button>
@@ -46,25 +46,30 @@
         <button id="pause" aria-label="Pause" data-icon="pause"></button>
       </header>
       <div class="field">
-        <canvas id="street" width="320" height="256" tabindex="0" aria-label="Neighbourhood. Walk with arrows or WASD. Tap a street to walk."></canvas>
-        <canvas id="depth" hidden tabindex="0" aria-label="3D street. Use arrows or tap to walk. Rotate with Z and X."></canvas>
+        <canvas id="street" width="320" height="256" tabindex="0" aria-label="Neighbourhood. Walk with arrows or WASD. Tap a street to walk. Hold Shift to run."></canvas>
+        <canvas id="depth" hidden tabindex="0" aria-label="3D street. Use arrows or tap to walk. Hold Shift to run. Rotate with Z and X."></canvas>
         <div id="orbit" hidden>
           <button id="ccw" aria-label="Rotate left" title="Rotate left (Z)">↶</button>
           <button id="cw" aria-label="Rotate right" title="Rotate right (X)">↷</button>
         </div>
+        <span id="you" hidden aria-hidden="true">You</span>
         <span id="tap" hidden></span>
         <span id="hint">Walk with arrows or tap the street</span>
       </div>
       <aside id="radio">
-        <div class="ticket">
-          <div class="line"><small id="channel">Rider</small><button id="receipt" data-icon="receipt">Clues</button></div>
-          <p id="message" role="status"></p>
+        <div class="ticket conversation">
+          <button id="snap" title="Ask for a rider photo (2 seconds)" aria-label="Ask for a rider photo, costs 2 seconds"><i data-icon="camera"></i></button>
+          <div class="speech"><small id="channel">Rider</small>
+            <p id="message" role="status"></p>
+          </div>
+          <button id="receipt" data-icon="receipt" aria-label="Clues" title="Clues">Clues</button>
           <small id="limits"></small>
         </div>
         <div id="actions">
           <button id="call" class="mint" data-icon="call">Call <kbd>↵</kbd></button>
           <button id="horn" class="gold" data-icon="horn">Honk <kbd>H</kbd></button>
           <button id="guide" data-icon="turn">Guide <kbd>G</kbd></button>
+          <button id="run" data-icon="run" aria-pressed="false" aria-keyshortcuts="Shift" title="Hold Shift or tap to toggle running">Run <kbd>Shift</kbd></button>
           <button id="inspect" data-icon="search">Inspect <kbd>E</kbd></button>
         </div>
         <div class="tips">Move with WASD, arrows or a tap. Ask for a landmark or guide the rider one turn at a time. Meet at the same curb.</div>

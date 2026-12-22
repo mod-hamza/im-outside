@@ -30,6 +30,8 @@ export function logo() {
 
 const icons: Record<string,string> = {
   full:'M1 1h6v2H3v4H1zM9 1h6v6h-2V3H9zM1 9h2v4h4v2H1zM13 9h2v6H9v-2h4z',
+  camera:'M0 4h4V2h8v2h4v10H0zM5 6h6v6H5zM6 7h4v4H6z',
+  up:'M7 1h2v2h2v2h2v2h2v2h-4V7H9v8H7V7H5v2H1V7h2V5h2V3h2z',
   play:'M4 1h2v2h3v2h3v2h3v2h-3v2H9v2H6v2H4z',
   pause:'M3 2h4v12H3zM9 2h4v12H9z',
   close:'M2 2h3v2h2v2h2V4h2V2h3v3h-2v2h-2v2h2v2h2v3h-3v-2H9v-2H7v2H5v2H2v-3h2V9h2V7H4V5H2z',
@@ -41,6 +43,7 @@ const icons: Record<string,string> = {
   call:'M1 2h5v4H4v2h2v2h2v2h2v-2h4v5H9v-1H6v-2H4v-2H2V7H1z',
   horn:'M1 6h4V5h2V3h2V2h1v11H8v-2H5v4H3v-5H1zM12 6h4v2h-4zM12 2h2V0h2v2h-2v2h-2zM12 10h2v2h2v2h-2v-2h-2z',
   turn:'M2 15V7h2V5h5V1h2v2h2v2h2v3h-2v2h-2v2H9V8H5v7z',
+  run:'M10 0h3v3h-3zM5 4h6v2h2v1h3v2h-4V8h-2v2h2v2h1v4h-2v-3H9v-2H7v2H5v2H1v-2h3v-2h1V9h2V6H6v1H3V5h2zM0 8h4v1H0z',
   search:'M3 1h6v1h2v2h1v5h-1v1h2v2h2v3h-3v-2h-2v-2H9v1H3v-1H1V9H0V4h1V2h2zM4 3v1H3v5h1v1h4V9h1V4H8V3z',
   receipt:'M2 1h12v14h-2v-1h-2v1H6v-1H4v1H2zM4 4v2h8V4zM4 8v2h6V8z',
   retry:'M1 2h2v2h2V2h7v2h2v2h1v6h-2v2H5v-2H3v-2h3v1h6V6h-2V5H6v2h2v1H1z',

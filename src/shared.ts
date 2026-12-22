@@ -40,6 +40,7 @@ export interface Run {
   phase: 'ready' | 'playing' | 'won' | 'lost'
   remaining: number
   walked: number
+  running?: boolean
   visible: boolean
   trail: Point[]
   scooterTrail: Point[]
@@ -54,7 +55,7 @@ export type RadioRequest = { orderId: string; version: number; stop: string; fac
 export type RadioReply = { turnId: string; revision: number; decision: Decision }
 export interface Engine {
   state: Run
-  tick(seconds: number, input: Point): void
+  tick(seconds: number, input: Point, run?: boolean): void
   walkTo(point: Point): boolean
   turn(to: string): boolean
   charge(): boolean

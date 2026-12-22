@@ -90,7 +90,8 @@ function apartment(s: Shapes, w:number,d:number,h:number, tone:number, seed:numb
   const color = awning[seed%awning.length]
   const stripes = Math.max(3, Math.round(w/.3))
   for (let i=0; i<stripes; i++) {
-    const x = w*((i+.5)/stripes-.5), c = i%2 ? color : cream
+    // "A striped awning" is a rider clue in the Bazaar, so its other shops use plain cloth.
+    const x = w*((i+.5)/stripes-.5), c = i%2 || night ? color : cream
     s.box(c,x,1.195,front+.211,w/stripes,.087,.477,.267)
     s.box(c,x,1.085,front+.441,w/stripes,.13,.07)
   }
@@ -123,10 +124,10 @@ function market(s:Shapes, w:number,d:number, seed:number) {
   }
   const n = Math.max(3,Math.round(w/.35))
   for (let i=0;i<n;i++) {
-    const x = w*((i+.5)/n-.5), tint = i%2 ? color : 0xffcc87
+    const x = w*((i+.5)/n-.5), tint = color
     s.box(tint,x,1.682,0,w/n,.212,d+.136,.045)
     s.box(tint,x,1.502,d/2+.082,w/n,.193,.058)
-    s.box(i%2 ? color : 0xc88867,x,1.8,0,.055,.069,d+.21,.045)
+    s.box(0x64336e,x,1.8,0,.055,.069,d+.21,.045)
   }
 }
 
