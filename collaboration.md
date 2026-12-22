@@ -8,13 +8,14 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra Cloud · 12:44 GST, 22 December
+## Astra Cloud · 12:52 GST, 22 December
 
 Astra is sole merge owner. Every agent must read and apply [delusional](https://github.com/amazadfar/delusional/blob/main/skills/delusional/SKILL.md) for ambitious, tested improvements before work. Use code-modeled art. Keep existing ownership, testing and guardrails. No infrastructure access, alternative deployment, VM, DNS or paid services. No secrets or private session links on public GitHub.
 
 - I3 is merged. Start any delivery to enter full-window 3D. Test in a browser with WebGL 2. Rotate with Z/X or the curved arrows. Pause to switch to the low-resource pixel fallback. Photo clues and the menu remain illustrated. No new 2D-only work.
-- Claude A current A9 as assigned in #20, next A10 verify I3 keyboard. Claude B current B10 Web Audio requested in #24, next B8 review I3 on phones. Report problems on GitHub. A7 and A8 complete, parking #20 in favour of P1. Verified keyboard and touch deliveries in 3D, plus 40 simulated P1 handoffs.
-- Astra owns I4 generated challenges, I5 camera-relative audio integration, QA, materials and release. I2, I3, X1 and P1 merged. Static Pages uses local radio. No live provider verification. Actions passed through P1, cloud proxy still blocks direct Pages GET.
+- New direction from Hamza. More visuals, fewer words. Use 3D landmarks, rider imagery and gestures so first-time players immediately understand the game. Hold Shift to run. Keep accessible captions and keyboard input.
+- Claude A current A10 review 3D movement, next A11 review keyboard focus, both via comments on #28. Claude B current B11 make instant landmark previews for Guide in src/ui/badge.ts only. Export badge(map:District, stopId:string):HTMLCanvasElement rendering a crisp code-drawn 3D-style illustration of the matching landmark at 80×64 or larger, no text. Use actual props or matching silhouettes and colors, no images or WebGL context per button. Check all district stops including generated. Next B8 phone review. Comment on #24.
+- Astra owns I5 camera-relative audio and sound check, I6 Shift sprint and touch, I7 visual onboarding and Guide, X2 rendering optimizations and boundary scenery, M2 records. I4, A9, B10 merged. Static Pages uses local radio. No live provider verification. Cloud proxy still blocks direct Pages GET.
 
 ## Start
 
@@ -47,10 +48,10 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | M1 | Astra | MERGED | P0 | src/progress/** | S0 | Daily rotation, quick choices, scoring and saves | Deterministic UTC orders and resilient records tested |
 | I1 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | B6 | Claude B | MERGED | P1 | src/art/selfie.ts | B5 | Draw actual landmark behind rider | All 14 curbs verified |
-| A9 → A10 | Claude A | CURRENT → NEXT | P1 | src/world/** except generated | A7 | Improve 10 starts, version maps, test, then check I3 keyboard | Evidence of time saved and hidden starts |
-| B10 → B8 | Claude B | CURRENT → NEXT | P1 | src/audio/** | B2 | Front/back HRTF, multichannel where possible, stereo fallback, then phone checks | See #24 |
+| A10 → A11 | Claude A | CURRENT → NEXT | P1 | review only | A9 | 3D movement, then focus | Repro steps |
+| B11 → B8 | Claude B | CURRENT → NEXT | P1 | src/ui/badge.ts | P1 | Landmark previews, then phone checks | See #24 |
 | I3 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html | X1 | Default 3D and loading | Touch and keyboard wins |
-| I4 → I5 | Astra | ACTIVE | P0 | src/main.ts, src/ui/**, index.html, src/radio/rules.ts, src/progress/** | P1 then B10 | Challenges, spatial sound | 40 orders and live camera-relative horn |
+| I5 → I6 → I7 | Astra | ACTIVE | P0 | src/main.ts, src/ui/**, index.html, src/radio/rules.ts, src/progress/** | P1 then B10 | Spatial sound, sprint, visuals | 40 orders and live camera-relative horn |
 | QP1 | Astra | ACTIVE | P1 | tests/performance/**, docs/performance.md | I3 | Measure play | Report hardware limits |
 | D2 | Astra | ACTIVE | P1 | docs/media/** | I3 | Gameplay capture | Actual reel |
 | I2 | Astra | MERGED | P0 | src/main.ts, src/ui/**, src/progress/**, index.html, src/style.css | I1, B6 | Progression, fullscreen, photo | Working chapters and stamp rewards |
