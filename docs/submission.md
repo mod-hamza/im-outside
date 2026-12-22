@@ -1,37 +1,106 @@
-# I'm Outside
+# I'm Outside · Devpost entry by Hamza and Urooj
 
-[Play on GitHub Pages](https://mod-hamza.github.io/im-outside/) · [75-second gameplay demo](media/demo.mp4?raw=true) · [Screenshots](media/screenshots.md) · [Source](https://github.com/mod-hamza/im-outside)
+[Plain-text form](media/entry.txt?raw=true) · [Thumbnail](media/thumbnail.png?raw=true) · [Numbered screenshots](media/gallery.zip?raw=true)
 
-## The problem in two sentences
+**Video link pending.** Devpost requires a public YouTube or Vimeo URL for a video of 90 seconds or less.
 
-When a delivery rider tells me “I’m outside,” we can still be waiting at different entrances that look almost identical. In *I'm Outside*, you use the same trick I use on the phone by comparing landmarks and agreeing on a turn so you can meet before dinner gets cold.
+## Project name · 11 of 60 characters
 
-## What makes the first minute work
+I'm Outside
 
-Two tea stalls. Both marked Gate 2. Honk and the rider sounds impossibly close. Ask for a photo, spot the yellow tank across the wall, then guide the scooter to the bakery. You still have to get there on foot. The replay pulls back and shows the 30-tile walk you would have taken to reach the original gate.
+## Elevator pitch · 163 of 200 characters
 
-The puzzle changes when the only call you have left can buy information or move the rider. Daily Delivery gives everyone the same starting problem for the UTC day. For another kind of challenge, try the ten generated districts in Side streets. Each ambiguous opening puts the two possible curbs the same walking distance away.
+Your rider is two tiles away, but the walk takes thirty. Follow the horn, compare landmarks and guide a scooter through a 3D neighbourhood before dinner gets cold.
 
-## How it works
+## Project thumbnail
 
-The browser builds the streets and characters with TypeScript and Three.js. One simulation controls walking, blocked sightlines, the rider's legal routes, charging for calls and the curbside handoff. The horn and moving scooter use camera-relative Web Audio. The replay traces both journeys and compares them with the walk to the original gate.
+[Download thumbnail.png](media/thumbnail.png?raw=true) · 1500 × 1000 · 3:2 · 518,037 bytes
 
-GitHub Pages runs local radio. A separate Node build supports Groq speech recognition with Whisper Large V3 Turbo and interpretation with GPT-OSS 20B. Players can review a transcript before sending it.
+## About the project
 
-Consider the instruction “If you see a yellow drum, turn right toward the bakery. Otherwise wait.” The server checks the proposed condition against the current stall. With a tank overhead, the rider can turn. At the fish sign, the rider waits. The game checks that action again before the scooter moves. We verified both outcomes with simulated provider responses. A live Groq exchange is still unverified.
+[Download the About field in Markdown](about.md?raw=true)
 
-## What was hard
+### Inspiration
 
-The most important timing question was whether making a call was worth two seconds. In the first version, a call beat a direct walk on only five of twelve orders. We moved ten starts and added tests comparing a direct walk with both possible calls. The generator now rejects starts unless a useful turn saves time even after the fee. These measurements use walking speed. If you hold Shift and already know where the rider is, running straight there is usually faster than calling.
+Our delivery rider says “I’m outside,” and so are we. Our sign says Gate 2, theirs says Gate 2, and we still can’t see each other.
 
-## What we learned
+We’re Hamza and Urooj. When a pin points to the wrong entrance, we ask what the rider can see. We pick a landmark and guide them one turn at a time. We turned that call into a browser game.
 
-The trickiest word in the game is “right.” At the opening gate, the rider’s right is the player’s left. Putting a picture of the bakery on the button gives both people a place they can agree on, even if they disagree about directions.
+### What we built
 
-## What comes next
+The horn sounds close because the scooter is two tiles away. A wall makes it a thirty-tile walk. Both gates have tea stalls. Ask “What’s above you?” The rider sees a yellow tank. Your stall has a fish sign.
 
-We want to test spoken directions in noisy places, compare how players locate the horn on headphones and speakers, and watch new players try the first delivery without coaching.
+You can change where “outside” is. Send the rider to the bakery and run to meet them. The replay shows both routes and the detour you skipped. In Daily Delivery, your one call buys a clue or a turn.
 
-## Credits
+### How we made the puzzles
 
-Project by Hamza. Engineering and QA used OpenAI Codex and Claude Code. The game draws its character models, streets, controls and title scene in code. The original title concept in the source archive was generated with OpenAI image tools and is excluded from the shipped game. The audio cues use Web Audio synthesis.
+We used TypeScript and Three.js for the 3D streets and Web Audio for the directional horn. We designed 12 deliveries and generated 40 more from fixed seeds. Each generated puzzle hides two stops with the same description and walking distance. Tests check for a distinguishing clue, legal scooter routes and enough time to meet.
+
+### Where AI fits
+
+The GitHub Pages game handles buttons and common phrases locally. In the optional Node.js AI mode, Groq runs Whisper Large V3 Turbo for editable voice transcripts and GPT-OSS 20B to interpret directions. The game checks each turn against the street.
+
+We tested “If you see a yellow drum overhead, turn right to the bakery. Otherwise wait.” With simulated replies, the rider under the tank moved and the one by the fish waited. We haven’t verified a live Groq call.
+
+### Challenges
+
+A call costs two seconds. You walk while the rider moves, so our generator estimates the time to meet in seconds as $2 + \max(t_{\text{walk}}, t_{\text{ride}})$.
+
+At first, a good call beat walking on just five of twelve deliveries. We moved ten starting points and timed all 52. The best turn beat walking every time. Sprinting straight to a known stop still won on 39.
+
+### What we learned
+
+The rider’s right is your left in the opening view. “Meet me at the bakery” works from either side of the wall. Feedback showed that answers were easy to miss. We separated **Call** from **Guide** and added a **New clue** card that pauses the clock while you read.
+
+## Built with · 20 of 25 tags
+
+TypeScript, JavaScript, HTML5, CSS, Three.js, WebGL 2, Canvas API, Web Audio API, MediaRecorder, Node.js, Vite, Groq API, Whisper Large V3 Turbo, GPT-OSS 20B, OpenAI Codex, Claude Code, Vitest, Playwright, GitHub Actions, GitHub Pages
+
+## Try it out
+
+https://mod-hamza.github.io/im-outside/
+
+https://github.com/mod-hamza/im-outside
+
+## Image gallery · 12 of 15 screenshots
+
+[Download gallery.zip](media/gallery.zip?raw=true) and upload the PNGs in numerical order. The [original captures](media/screenshots.md) show separate runs on desktop and an emulated phone.
+
+- [01-twin-gates.png](media/twin-gates.png) · Both tea stalls say Gate 2.
+- [02-ask.png](media/ask.png) · Ask what the rider can see.
+- [03-clue.png](media/clue.png) · The answer points to the yellow water tank.
+- [04-saved.png](media/saved.png) · The gold Clues button keeps the answer handy.
+- [05-photo.png](media/photo.png) · Match the rider’s photo to the street.
+- [06-guide.png](media/guide.png) · The rider’s right leads to the bakery.
+- [07-bakery.png](media/bakery.png) · Meet at the end of the wall.
+- [08-replay.png](media/replay.png) · Compare both routes with the dotted detour.
+- [09-night-bazaar.png](media/night-bazaar.png) · Spot the clock above a snack cart in Night Bazaar.
+- [10-platform.png](media/platform.png) · Find Ramp 1 at Platform Zero.
+- [11-levels.png](media/levels.png) · Earn up to three stamps per delivery.
+- [12-streets.png](media/streets.png) · Explore ten generated districts in Side streets.
+
+## Video demo
+
+Pending. Only a public YouTube or Vimeo URL qualifies. The video can run up to 90 seconds.
+
+## Additional fields
+
+### GitHub repository
+
+https://github.com/mod-hamza/im-outside
+
+### Public app URL
+
+https://mod-hamza.github.io/im-outside/
+
+### Live deployment if different
+
+Leave blank. GitHub Pages is the public deployment.
+
+## Verification notes
+
+Hamza and Urooj used OpenAI Codex and Claude Code for engineering and testing. An early title concept made with OpenAI image tools stays outside the game build.
+
+[GitHub repository metadata](https://api.github.com/repos/mod-hamza/im-outside) records creation at 07:38:42 UTC on 22 December 2026. That was 1:08:42 PM IST, 1 hour 23 minutes 42 seconds after the 11:45 AM IST cutoff that day.
+
+[Night Bazaar destinations and clock clue](media/screenshots.md#night-bazaar) · [Route timings](qa.md) · [First twelve deliveries](https://github.com/mod-hamza/im-outside/pull/28) · [Conditional turn test](../server/http.test.ts) · [Generated puzzle tests](../src/world/generated/generated.test.ts)

@@ -53,7 +53,7 @@ The public GitHub Pages game uses local radio. Familiar phrases and all visual c
 
 ## How it was made
 
-Hamza built this LARPATHON entry with engineering and testing assistance from OpenAI Codex and Claude Code. TypeScript drives one simulation for both views. Three.js renders the 3D world. Canvas draws the title, portraits, clues and fallback streets. Web Audio synthesises the street sounds. The game ships no external models, image packs or recorded speech. A preserved title concept generated with OpenAI image tools is outside the browser build.
+Hamza and Urooj built this LARPATHON entry with engineering and testing assistance from OpenAI Codex and Claude Code. TypeScript drives one simulation for both views. Three.js renders the 3D world. Canvas draws the title, portraits, clues and fallback streets. Web Audio synthesises the street sounds. The game ships no external models, image packs or recorded speech. A preserved title concept generated with OpenAI image tools is outside the browser build.
 
 The [link preview](public/assets/gates-v1.png) comes from the title renderer. To refresh it, update the versioned filename in both the [capture script](tests/media/social.mjs) and index.html, then run `node tests/media/social.mjs` with Chromium installed.
 

@@ -1,0 +1,96 @@
+I'm Outside · Devpost entry by Hamza and Urooj
+
+Video link pending. Devpost requires a public YouTube or Vimeo URL for a video of 90 seconds or less.
+
+PROJECT NAME · 11 OF 60 CHARACTERS
+
+I'm Outside
+
+ELEVATOR PITCH · 163 OF 200 CHARACTERS
+
+Your rider is two tiles away, but the walk takes thirty. Follow the horn, compare landmarks and guide a scooter through a 3D neighbourhood before dinner gets cold.
+
+PROJECT THUMBNAIL
+
+https://raw.githubusercontent.com/mod-hamza/im-outside/main/docs/media/thumbnail.png
+1500 × 1000 · 3:2 · 518,037 bytes
+
+ABOUT THE PROJECT
+
+## Inspiration
+
+Our delivery rider says “I’m outside,” and so are we. Our sign says Gate 2, theirs says Gate 2, and we still can’t see each other.
+
+We’re Hamza and Urooj. When a pin points to the wrong entrance, we ask what the rider can see. We pick a landmark and guide them one turn at a time. We turned that call into a browser game.
+
+## What we built
+
+The horn sounds close because the scooter is two tiles away. A wall makes it a thirty-tile walk. Both gates have tea stalls. Ask “What’s above you?” The rider sees a yellow tank. Your stall has a fish sign.
+
+You can change where “outside” is. Send the rider to the bakery and run to meet them. The replay shows both routes and the detour you skipped. In Daily Delivery, your one call buys a clue or a turn.
+
+## How we made the puzzles
+
+We used TypeScript and Three.js for the 3D streets and Web Audio for the directional horn. We designed 12 deliveries and generated 40 more from fixed seeds. Each generated puzzle hides two stops with the same description and walking distance. Tests check for a distinguishing clue, legal scooter routes and enough time to meet.
+
+## Where AI fits
+
+The GitHub Pages game handles buttons and common phrases locally. In the optional Node.js AI mode, Groq runs Whisper Large V3 Turbo for editable voice transcripts and GPT-OSS 20B to interpret directions. The game checks each turn against the street.
+
+We tested “If you see a yellow drum overhead, turn right to the bakery. Otherwise wait.” With simulated replies, the rider under the tank moved and the one by the fish waited. We haven’t verified a live Groq call.
+
+## Challenges
+
+A call costs two seconds. You walk while the rider moves, so our generator estimates the time to meet in seconds as $2 + \max(t_{\text{walk}}, t_{\text{ride}})$.
+
+At first, a good call beat walking on just five of twelve deliveries. We moved ten starting points and timed all 52. The best turn beat walking every time. Sprinting straight to a known stop still won on 39.
+
+## What we learned
+
+The rider’s right is your left in the opening view. “Meet me at the bakery” works from either side of the wall. Feedback showed that answers were easy to miss. We separated **Call** from **Guide** and added a **New clue** card that pauses the clock while you read.
+
+BUILT WITH · 20 OF 25 TAGS
+
+TypeScript, JavaScript, HTML5, CSS, Three.js, WebGL 2, Canvas API, Web Audio API, MediaRecorder, Node.js, Vite, Groq API, Whisper Large V3 Turbo, GPT-OSS 20B, OpenAI Codex, Claude Code, Vitest, Playwright, GitHub Actions, GitHub Pages
+
+TRY IT OUT
+
+https://mod-hamza.github.io/im-outside/
+
+https://github.com/mod-hamza/im-outside
+
+IMAGE GALLERY · 12 OF 15 SCREENSHOTS
+
+https://raw.githubusercontent.com/mod-hamza/im-outside/main/docs/media/gallery.zip
+Extract the ZIP and upload the PNGs in numerical order. These screenshots show separate runs on desktop and an emulated phone.
+
+01-twin-gates.png · Both tea stalls say Gate 2.
+02-ask.png · Ask what the rider can see.
+03-clue.png · The answer points to the yellow water tank.
+04-saved.png · The gold Clues button keeps the answer handy.
+05-photo.png · Match the rider’s photo to the street.
+06-guide.png · The rider’s right leads to the bakery.
+07-bakery.png · Meet at the end of the wall.
+08-replay.png · Compare both routes with the dotted detour.
+09-night-bazaar.png · Spot the clock above a snack cart in Night Bazaar.
+10-platform.png · Find Ramp 1 at Platform Zero.
+11-levels.png · Earn up to three stamps per delivery.
+12-streets.png · Explore ten generated districts in Side streets.
+
+VIDEO DEMO
+
+Pending. Only a public YouTube or Vimeo URL qualifies. The video can run up to 90 seconds.
+
+ADDITIONAL FIELDS
+
+GITHUB REPOSITORY
+
+https://github.com/mod-hamza/im-outside
+
+PUBLIC APP URL
+
+https://mod-hamza.github.io/im-outside/
+
+LIVE DEPLOYMENT IF DIFFERENT
+
+Leave blank. GitHub Pages is the public deployment.
