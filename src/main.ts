@@ -2,6 +2,7 @@ import './style.css'
 import './ui/street.css'
 import './ui/visual.css'
 import './ui/a11y.css'
+import { firstWalk } from './ui/onboarding'
 import { portrait } from './art/selfie'
 import type { DepthView } from './depth'
 import { createTitle } from './title'
@@ -78,6 +79,7 @@ function ready(){
   update()
   draw(performance.now())
   previous=performance.now()
+  if(!sheet.open && !document.hidden && engine.state.phase==='ready')firstWalk(el('hint'),canvas)
   if(!sheet.open) canvas.focus({preventScroll:true})
   if(document.hidden && phase==='street')pause()
 }
