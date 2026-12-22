@@ -20,6 +20,7 @@ const themes:Record<string,Theme> = {
     {wall:'#a9b7cf',shade:'#7f90b0',trim:'#fff2d8',roof:'#4f6688'}, {wall:'#c9d2dd',shade:'#98a6bf',trim:'#4a6a94',roof:'#5b7392'},
     {wall:'#8fb0b8',shade:'#688a99',trim:'#e6edf5',roof:'#47607f'}, {wall:'#d9c8b0',shade:'#ab9a94',trim:'#4a6a94',roof:'#5a6684'}]}
 }
+export const themeOf = (map:District) => themes[map.id] ?? town
 type Lot = { x:number; y:number; w:number; h:number }
 export type Street = { ground:HTMLCanvasElement; over:HTMLCanvasElement; steam:Point[]; laundry:Point[]; birds:Point[]; signs:NonNullable<Painted['sign']>[]; bulbs:(Point & { color:string })[]; signals:Point[]; pin:Point; width:number; height:number }
 
@@ -103,7 +104,7 @@ function pane({box}:Brush,x:number,y:number,seed:number,trim:string) {
   box(x-2,y+10,12,1,ink)
 }
 
-function house(b:Brush,{x,y,w,h}:Lot,icons:Set<string>,laundry:Point[],theme:Theme,onStreet:boolean) {
+export function house(b:Brush,{x,y,w,h}:Lot,icons:Set<string>,laundry:Point[],theme:Theme,onStreet:boolean) {
   const {box,disc} = b, seed = noise(x,y,11), paint = theme.paints[Math.floor(noise(x,y,12)*theme.paints.length)]
   const px = x*T, py = y*T, W = w*T, H = h*T, front = h<2 ? 9 : h<4 ? T : T*2, top = H-front
   box(px,py,W,H,ink); box(px+1,py+1,W-2,top,paint.trim); box(px+3,py+4,W-6,top-5,paint.roof)
@@ -230,7 +231,7 @@ export function paintStreet(order:Order):Street {
   const map:District = order.map, {grid} = map, width = grid[0].length*T, height = grid.length*T
   const make = () => Object.assign(document.createElement('canvas'),{width,height})
   const ground = make(), over = make(), b = brush(ground.getContext('2d')!), o = brush(over.getContext('2d')!)
-  const theme = themes[map.id] ?? town
+  const theme = themeOf(map)
   const steam:Point[] = [], laundry:Point[] = [], birds:Point[] = [], signs:Street['signs'] = [], bulbs:Street['bulbs'] = [], signals:Point[] = [], icons = new Set(map.signs.map(s => s.icon))
   const cell = (x:number,y:number) => grid[y]?.[x] ?? 'X', solid = (x:number,y:number) => 'X#'.includes(cell(x,y))
   grid.forEach((row,y) => [...row].forEach((tile,x) => {
