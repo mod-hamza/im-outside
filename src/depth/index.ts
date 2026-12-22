@@ -6,6 +6,7 @@ import type { Point, Run, View } from '../shared'
 import { Resolution } from './resolution'
 import { Compass } from './compass'
 import { district } from './district'
+import { Framing, back, closeUp, distanceFor, rise } from './framing'
 import { customer, scooter } from './people'
 import { replay } from './replay'
 import { Shapes, cream, orange, sun, paint, tau } from './shapes'
@@ -38,7 +39,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
   const old = views.get(canvas)
   if (old) return old
   const renderer = new WebGLRenderer({canvas,antialias:false})
-  const scene = new Scene(), compass = new Compass()
+  const scene = new Scene(), compass = new Compass(), framing = new Framing()
   const horizon=new Color(), backdrop=new Color(0x18172e)
   const fog = new Fog(0xffffff,10,31)
   scene.fog=fog
@@ -99,6 +100,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       reveal=undefined
       run=s
       ended=0
+      framing.reset()
       horns=s.horns
       heard=-Infinity
       lastX=x
@@ -115,6 +117,8 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
     }
     const yaw = compass.yaw
     const dx=Math.sin(yaw), dz=Math.cos(yaw)
+    // Only a rider the engine already counts as seen can move the camera.
+    const lean = framing.update(s.visible && !reveal ? {x:s.rider.x-x,z:s.rider.y-z} : null,ms,calm)
     scene.background=reveal ? backdrop : horizon
     if (reveal) {
       const focus=reveal.focus(camera.aspect,camera.fov)
@@ -124,9 +128,11 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       fog.near=focus.y*2
       fog.far=focus.y*3
     } else {
-      const distance = 8.45/Math.min(1,Math.max(.72,camera.aspect))
-      camera.position.set(x+dx*distance*.828,.867+distance*.561,z+dz*distance*.828)
-      camera.lookAt(x,.867,z)
+      const near = closeUp(camera.aspect)
+      const distance = lean ? near+(distanceFor(framing.x,framing.z,dx,dz,camera.aspect)-near)*lean : near
+      const cx = x+framing.x*lean/2, cz = z+framing.z*lean/2
+      camera.position.set(cx+dx*distance*back,.867+distance*rise,cz+dz*distance*back)
+      camera.lookAt(cx,.867,cz)
       fog.near=distance+1.3
       fog.far=distance+(map.id==='bazaar' ? 14 : 22)
     }
@@ -134,10 +140,9 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
     // The low roofs behind the play area never cover the customer.
     town.skyline.visible=!reveal
     for (const {object,x:bx,z:bz,min,streetEdge} of town.folds) {
-      const front = (bx-x)*dx+(bz-z)*dz
-      const cross = Math.abs((bx-x)*dz-(bz-z)*dx)
+      const folded = (px:number,pz:number) => clamp(((bx-px)*dx+(bz-pz)*dz+.29)*1.55)*clamp(4.8-Math.abs((bx-px)*dz-(bz-pz)*dx))
       object.visible=!reveal || streetEdge
-      const fold = reveal ? 1 : clamp((front+.29)*1.55)*clamp(4.8-cross)
+      const fold = reveal ? 1 : lean ? Math.max(folded(x,z),lean*folded(x+framing.x,z+framing.z)) : folded(x,z)
       object.scale.y=1-(1-min)*fold
     }
     for (const {site,badge,material,steam} of town.signs) {
@@ -171,7 +176,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       rider.bag.position.lerp(aim,pass)
       rider.bag.position.y+=Math.sin(pass*Math.PI)*1.08
     }
-    pin.visible=!reveal
+    pin.visible=!reveal && !s.visible
     pin.position.set(map.pin.x,(map.id==='twin'?1.464:1.13)+(calm ? 0 : Math.sin(ms/358)*.073),map.pin.y)
     pin.rotation.y=yaw
 
