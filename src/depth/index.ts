@@ -38,6 +38,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
   if (old) return old
   const renderer = new WebGLRenderer({canvas,antialias:false})
   const scene = new Scene(), compass = new Compass()
+  const horizon=new Color(), backdrop=new Color(0x18172e)
   const fog = new Fog(0xffffff,10,31)
   scene.fog=fog
   const camera = new PerspectiveCamera(44,1,.5,150)
@@ -85,8 +86,8 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       town=district(map)
       scene.add(town.root)
       const night=map.id==='bazaar'
-      scene.background=new Color(night ? 0x633f8d : 0xffc397)
-      fog.color.copy(scene.background)
+      horizon.setHex(night ? 0x633f8d : 0xffc397)
+      fog.color.copy(horizon)
     }
     if (run!==s) {
       if (reveal) remove(reveal.root)
@@ -109,13 +110,14 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
     }
     const yaw = compass.yaw
     const dx=Math.sin(yaw), dz=Math.cos(yaw)
+    scene.background=reveal ? backdrop : horizon
     if (reveal) {
-      const distance = Math.max(reveal.width/camera.aspect,reveal.height)*1.38
-      camera.position.set(reveal.x,distance,reveal.z+.22*distance)
-      camera.lookAt(reveal.x,0,reveal.z)
+      const focus=reveal.focus(camera.aspect,camera.fov)
+      camera.position.set(focus.x+focus.dx,focus.y,focus.z+focus.dz)
+      camera.lookAt(focus.x,0,focus.z)
       reveal.advance(calm ? 1 : clamp((age-(s.phase==='won' ? 1000 : 500))/1800))
-      fog.near=distance*2
-      fog.far=distance*3
+      fog.near=focus.y*2
+      fog.far=focus.y*3
     } else {
       const distance = 8.45/Math.min(1,Math.max(.72,camera.aspect))
       camera.position.set(x+dx*distance*.828,.867+distance*.561,z+dz*distance*.828)
@@ -124,9 +126,10 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       fog.far=distance+(map.id==='bazaar' ? 14 : 22)
     }
 
-    for (const {object,x:bx,z:bz,min} of town.folds) {
+    for (const {object,x:bx,z:bz,min,streetEdge} of town.folds) {
       const front = (bx-x)*dx+(bz-z)*dz
       const cross = Math.abs((bx-x)*dz-(bz-z)*dx)
+      object.visible=!reveal || streetEdge
       const fold = reveal ? 1 : clamp((front+.29)*1.55)*clamp(4.8-cross)
       object.scale.y=1-(1-min)*fold
     }
@@ -134,7 +137,8 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       const sx = site.position.x-x, sz=site.position.z-z
       const front = sx*dx+sz*dz, cross = Math.abs(sx*dz-sz*dx)
       const hide = clamp((front+.4)*2)*clamp((1.23-cross)*4)
-      material.uniforms.fade.value = reveal ? .27 : 1-.84*hide
+      site.visible=!reveal
+      material.uniforms.fade.value = 1-.84*hide
       badge.visible=!reveal && (hide<.7 || front<1.32)
       for (let i=0;i<steam.length;i++) {
         const {mesh,mist}=steam[i]

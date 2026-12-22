@@ -20,7 +20,7 @@ function ground(parent: Group, map: District, district: number) {
   const s = new Shapes()
   const { grid } = map
   // The railway sits in a cutting under the only pedestrian bridge.
-  s.box(0x3c385c,19.5,-1.38,13.5,40,.48,28)
+  s.box(0x252747,19.5,-1.38,13.5,40,.48,28)
   for (let z = 0; z < grid.length; z++) {
     for (let x = 0; x < grid[z].length; x++) {
       const tile = grid[z][x]
@@ -193,7 +193,7 @@ function station(parent:Group, map:District) {
   s.mesh(parent)
 }
 
-type Fold = { object: Object3D; x:number; z:number; min:number }
+type Fold = { object: Object3D; x:number; z:number; min:number; streetEdge:boolean }
 
 export function district(map: District) {
   const root = new Group(), folds: Fold[] = []
@@ -226,7 +226,7 @@ export function district(map: District) {
     if (map.grid[z][x] === '#' && !railway) {
       const s = new Shapes()
       wall(s,x)
-      folds.push({object:s.mesh(root,x,0,z),x,z,min:.35})
+      folds.push({object:s.mesh(root,x,0,z),x,z,min:.35,streetEdge:true})
     }
     if (!solid[z][x]) continue
     const seed = x*17 + z*13 + seedShift
@@ -235,8 +235,9 @@ export function district(map: District) {
     while (depth<3 && solid[z+depth]?.slice(x,x+width).every(Boolean)) depth++
     for (let i=0;i<depth;i++) solid[z+i].fill(false,x,x+width)
     const cx=x+(width-1)/2, cz=z+(depth-1)/2
-    const side = open(Math.round(cx),z+depth) ? 0 : open(Math.round(cx),z-1) ? 2 :
-      open(x+width,Math.round(cz)) ? 1 : open(x-1,Math.round(cz)) ? 3 : 0
+    const adjacent = [open(Math.round(cx),z+depth),open(x+width,Math.round(cz)),
+      open(Math.round(cx),z-1),open(x-1,Math.round(cz))]
+    const side = adjacent[0] ? 0 : adjacent[2] ? 2 : adjacent[1] ? 1 : adjacent[3] ? 3 : 0
     const w=side%2 ? depth : width, d=side%2 ? width : depth
     const s = new Shapes()
     if (theme===1 && x>=8 && x<=32 && z>=9 && z<=19) market(s,w,d,seed)
@@ -244,7 +245,7 @@ export function district(map: District) {
       const h = 2.32 + seed%3*.93
       apartment(s,w,d,h,walls[theme][seed%5],seed,theme===1)
     }
-    folds.push({object:s.mesh(root,cx,0,cz,side*Math.PI/2),x:cx,z:cz,min:.06})
+    folds.push({object:s.mesh(root,cx,0,cz,side*Math.PI/2),x:cx,z:cz,min:.06,streetEdge:adjacent.some(Boolean)})
   }
   const signs = map.signs.map(sign => landmark(root,sign,map.id))
   return { root, folds, signs }
