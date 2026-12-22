@@ -60,6 +60,8 @@ export async function depth(page) {
   await page.tap('#retry')
   await page.tap('#call')
   await page.tap('[data-ask=above]')
+  await expect(page.locator('#answer .badge')).toBeVisible()
+  await page.tap('#resumeClue')
   for (const [view, canvas] of [['2D', '#street'], ['3D', '#depth']]) {
     await page.tap('#pause')
     await page.getByRole('button', { name: 'Switch to ' + view }).tap()

@@ -42,8 +42,34 @@
 #panel [data-turn] strong{color:var(--gold);font-size:13px}
 #panel [data-turn] span{font-size:16px}
 .turns .badge{max-width:93%;height:auto!important;image-rendering:auto}
-.quick svg{font-size:15px;color:var(--mint)}
-#panel .quick{gap:6px}
+#panel .quick{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#panel .quick button{min-height:66px;line-height:1.25;font-size:15px;text-align:left;justify-content:start;gap:11px;padding:10px 13px 13px}
+.quick svg,.asked svg{color:var(--mint);font-size:20px}
+.quick .mint svg{color:inherit}
+.choices{border-top:2px dashed #68658b;padding-top:12px}
+.choices button{padding-inline:4px;line-height:1.25;font-size:15px}
+#sendRider{color:var(--mint);flex:1.45}
+#moreCall{flex:1.45}
+.asked,.saved{display:flex;gap:10px;align-items:center;font-weight:800}
+.saved{justify-content:center;padding-block:6px}
+#answer{background:var(--paper);color:var(--ink);border-radius:12px;padding:16px;display:flex;align-items:center;gap:16px;box-shadow:0 4px #ad7464}
+#answer p{font-weight:850;line-height:1.25;font-size:clamp(18px,4vw,22px)}
+#answer small{color:#963a1e;margin-bottom:4px}
+#answer canvas{background:linear-gradient(#ffbc72,#ff7852);width:68px;height:auto;flex:none;border-radius:10px}
+#answer .badge{image-rendering:auto;width:90px!important;height:auto!important}
+#radio #receipt.fresh{background:var(--gold);color:var(--ink);box-shadow:inset 0 4px #fff7bfaa,inset 0 -4px #ed873c,0 3px var(--ink)}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion=normal] #answer{animation:answerIn .2s ease-out}
+  @keyframes answerIn{from{transform:translateY(8px);opacity:.5}}
+}
+@media(max-width:450px){
+ #panel .quick button{font-size:14px;padding:8px 6px 11px;gap:7px}
+ .quick svg{font-size:16px}
+ .choices button{font-size:14px}
+ #answer{padding:12px;gap:11px}
+ #answer .badge{width:70px!important}
+ .saved{font-size:12px}
+}
 .caption{text-align:center}
 .how{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .how div{display:grid;text-align:center;justify-items:center;font-size:14px;padding:14px 6px;border-radius:8px;background:#17172e}
@@ -56,15 +82,16 @@
  #radio .speech p{font-size:14px}
  #radio #limits{padding-top:4px;font-size:10px}
  #radio #receipt{font-size:11px;padding-inline:4px;min-width:48px}
- #panel .quick button{gap:4px}
 }
 @media(max-width:800px) and (orientation:portrait){
  #game.spatial #hint{top:max(10%,calc(60px + env(safe-area-inset-top)));bottom:auto}
 }
 @media(max-height:700px) and (orientation:portrait){
  #game.spatial #hint{top:12%;bottom:auto;font-size:12px;padding:5px 9px}
- .quick svg{display:none}
  #panel .badge{max-width:74px}
+ #panel:has(.quick){gap:7px;margin-top:8px}
+ #panel .quick button{min-height:55px}
+ #panel .choices{padding-top:8px}
 }
 @media(orientation:landscape) and (max-height:540px){
  #game.spatial #hint,#you{display:none}
@@ -76,20 +103,26 @@
 @media(orientation:landscape) and (max-height:540px){
  #panel:has(.caption){grid-template-columns:42% 1fr;align-items:center}
  #panel:has(.caption)>canvas{width:min(145px,38dvh);grid-row:1/3}
- dialog:has(.turns){padding:10px 14px;width:min(710px,96vw)}
- #panel:has(.turns){grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:5px}
- #panel:has(.turns)>small{grid-area:1/1}
+ dialog:has(.turns,.quick){padding:10px 14px;width:min(710px,96vw)}
+ #panel:has(.turns,.quick){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:5px;align-items:center}
+ #panel:has(.turns,.quick)>small{grid-area:1/1;font-size:11px}
  #panel .turns{grid-area:2/1/4}
  #panel .turns .badge{max-width:min(66px,18dvh)}
- #panel:has(.turns)>.pair{grid-area:2/2}
- #panel:has(.turns) #moreCall{grid-area:3/2}
- #panel:has(#moreCall[hidden])>.pair{grid-area:4/1}
- #panel .quick{grid-area:1/2/3}
- #panel .quick svg{display:none}
- #panel:has(.turns)>form{grid-area:3/2}
- #panel:has(.turns)>.line{grid-area:4/2}
- #panel .disclosure{grid-column:1/-1}
+ #panel:has(.turns)>.choices{grid-area:2/2;flex-direction:column;align-items:stretch;border:0;padding:0}
+ #panel .quick{grid-area:2/1/6;gap:6px}
+ #panel .quick button{font-size:13px;min-height:52px;gap:5px;padding:6px 4px 9px}
+ .quick svg{font-size:14px}
+ #panel:has(.quick)>form{grid-area:1/2/3}
+ #panel:has(.quick)>.line{grid-area:3/2}
+ #panel .disclosure{grid-area:4/2}
+ #panel:has(.quick)>.choices{grid-area:5/2;padding:0;border:0}
  #panel .disclosure,#notice{line-height:1.25;font-size:12px}
+ dialog:has(#answer){padding:10px 14px;width:min(600px,96vw)}
+ #panel:has(#answer){gap:8px 12px;margin-top:4px;grid-template-columns:1fr 1fr}
+ #panel:has(#answer)>:is(div,small,button:only-of-type){grid-column:1/-1}
+ #panel #answer{padding:10px 14px}
+ #panel #answer p{font-size:18px}
+ #panel .saved{padding-block:2px}
 }
 
 #snap .onRoad{display:none}

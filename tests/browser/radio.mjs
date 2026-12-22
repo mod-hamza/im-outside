@@ -16,6 +16,7 @@ async function open(page) {
 }
 
 async function finish(page) {
+  await page.click('#sendRider')
   await page.click('[data-turn="0"]')
   await expect(page.locator('#message')).toContainText(/bakery/i)
   await walk(page, 'a'.repeat(14) + 'ww')
@@ -83,6 +84,8 @@ export async function staleReply(page) {
   await page.keyboard.press('Enter')
   await page.click('[data-ask=above]')
   await expect(page.locator('#message')).toContainText(/tank/i)
+  await expect(page.locator('#answer')).toContainText(/tank/i)
+  await page.click('#resumeClue')
   await page.click('#pause')
   await page.getByRole('button', { name: 'Districts' }).click()
   await page.locator('.postcard').nth(1).click()
@@ -190,4 +193,63 @@ export async function microphone(page) {
   expect(share).toContain('Delivered')
   expect(saved).toContain('im-outside.progress')
   expect(share + saved).not.toMatch(/if you see|speech|baker/i)
+}
+
+
+// The Bazaar is the first place where the destinations can look like clues.
+// Revisit that screen with no sound and verify the answer survives the return.
+export async function clues(page) {
+  const time = Date.parse('2026-12-22T12:00:00Z')
+  await page.clock.install({ time: new Date(time) })
+  await page.goto('/')
+  await page.click('.sound')
+  await page.click('#districts')
+  // Pin quickOrder to the first food cart rather than one of the Shop 7 starts.
+  await page.evaluate(() => { Math.random = () => 0 })
+  await page.locator('.postcard').nth(1).click()
+  await expect(page.locator('#loading')).toBeHidden({timeout:15000})
+  await page.clock.pauseAt(new Date(time + 60_000))
+  await expect(page.locator('#message')).toContainText(/food cart/i)
+  await page.tap('#call')
+  await expect(page.locator('#title')).toHaveText('Ask your rider')
+  await expect(page.locator('#panel')).not.toContainText(/Laundry|Bike repair/i)
+  await expect(page.locator('[data-ask]')).toHaveCount(5)
+  await page.tap('#sendRider')
+  await expect(page.locator('#title')).toContainText('Send your rider')
+  await expect(page.locator('[data-ask]')).toHaveCount(0)
+  await expect(page.locator('.turns')).toContainText('Laundry')
+  await expect(page.locator('.turns')).toContainText('Bike repair')
+  await page.tap('#moreCall')
+  await expect(page.locator('#heat')).toHaveText('45 s')
+  const slots = ['above', 'across', 'beside', 'sound', 'facing']
+  for (const [index, name] of slots.entries()) {
+    if (index) await page.tap('#call')
+    const button = page.locator('[data-ask=' + name + ']')
+    const question = await button.innerText()
+    await button.tap()
+    await expect(page.locator('#title')).toHaveText('New clue')
+    await expect(page.locator('.asked')).toHaveText(question)
+    await expect(page.locator('.saved')).toContainText('Saved to Clues')
+    const answer = await page.locator('#answer p').textContent()
+    expect(answer.length).toBeGreaterThan(3)
+    await expect(page.locator('#message')).toHaveText(answer)
+    await expect(page.locator('#resumeClue')).toBeFocused()
+    await page.clock.fastForward(10_000)
+    await expect(page.locator('#heat')).toHaveText(43 - index * 2 + ' s')
+    await page.tap('#resumeClue')
+    await expect(page.locator('#receipt')).toHaveClass(/fresh/)
+    await page.tap('#receipt')
+    await expect(page.locator('#receipt')).not.toHaveClass(/fresh/)
+    await expect(page.locator('#panel')).toContainText(question)
+    await expect(page.locator('#panel')).toContainText(answer.slice(0,-1))
+    await page.tap('#close')
+  }
+  await page.tap('#call')
+  await page.fill('input', 'What do you hear?')
+  await page.locator('input').press('Enter')
+  await expect(page.locator('#title')).toHaveText('New clue')
+  await expect(page.locator('#answer')).toContainText(/ticking|bell/i)
+  await page.getByRole('button', { name:'Guide rider',exact:true }).click()
+  await expect(page.locator('.turns')).toBeVisible()
+  await expect(page.locator('#heat')).toHaveText('33 s')
 }
