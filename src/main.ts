@@ -6,6 +6,8 @@ import { createEngine } from './engine'
 import { journey, themes } from './progress/levels'
 import { createView, selfie } from './art'
 import { play, mute } from './audio'
+import { streets } from './progress/streets'
+import { generatedOrders } from './world/generated'
 import { orders } from './world/orders'
 import { createProgress, dailyOrder, quickOrder } from './progress'
 import { openRadio, questions, type Link } from './ui/call'
@@ -260,7 +262,7 @@ function pause(){
   if(document.fullscreenEnabled)option(fullLabel(),fullscreen).id='switchFull'
   option('Restart order',()=>abandon(retry))
   option('Levels',()=>abandon(levels))
-  option('Districts',()=>abandon(districts))
+  option('Districts',()=>abandon(districtsMenu))
   const volume=()=>progress.preferences.sound?'Sound on':'Sound off'
   const toggle=option(volume(),()=>{sound();toggle.textContent=volume()})
   const motion=()=>progress.preferences.reducedMotion?'Motion reduced':'Motion follows device'
@@ -280,8 +282,38 @@ button('help').onclick=()=>{
   <p>Earn stamps for delivery, beating par and using at most one call without inspecting an empty curb.</p>`)
   option('Find my food',()=>begin(intro),'gold')
 }
-function districts(){
+function sideStreets(){
+  const {districts,cleared,next}=streets(progress)
+  modal('Side streets',`<small>${cleared} / 40 deliveries · 10 districts</small>
+    <p>Two curbs share a sign. Both are the same walk away. Pick a turn that brings the rider closer.</p>`)
+  if(next)option((cleared===40?'Improve':'Play')+' street '+next.number+' · '+next.order.map.name,()=>begin(next.order),'gold')
+  for(const {map,runs} of districts){
+    const row=document.createElement('div')
+    row.className='chapter extra'
+    const plan=document.createElement('canvas')
+    plan.width=map.grid[0].length
+    plan.height=map.grid.length
+    const ctx=plan.getContext('2d')!
+    map.grid.forEach((line,y)=>[...line].forEach((tile,x)=>{
+      ctx.fillStyle=tile==='='?'#ffda5d':tile==='.'?'#8888ab':tile==='#'?'#5e395b':'#16152f'
+      ctx.fillRect(x,y,1,1)
+    }))
+    row.innerHTML=`<small>${map.name} · Par ${map.par} s</small>`
+    row.append(plan)
+    for(const {order,number,stamps} of runs){
+      const play=option('',()=>begin(order))
+      play.dataset.street=String(number)
+      play.setAttribute('aria-label',`Street ${number}, ${map.name}, ${stamps} stamps`)
+      play.innerHTML=`${String(number).padStart(2,'0')}<span>${'★'.repeat(stamps)+'☆'.repeat(3-stamps)}</span>`
+      row.append(play)
+    }
+    panel.append(row)
+  }
+  option('Back to Districts',districtsMenu)
+}
+function districtsMenu(){
   modal('Districts')
+  option('Side streets · '+streets(progress).cleared+' / 40',sideStreets,'mint').id='side'
   const descriptions=['Two tea stalls. One long wall.','Cut through the market aisle.','Find the footbridge over the tracks.']
   const maps=[...new Map(orders.map(o=>[o.map.id,o.map])).values()]
   maps.forEach((map,i)=>{
@@ -300,9 +332,9 @@ function districts(){
     lines.innerHTML=`<strong>${map.name}</strong>${descriptions[i]}<small>${best?best.stamps+' ★ · '+(best.tenths/10).toFixed(1)+' s':'Par '+map.par+' s'}</small>`
     card.append(picture,lines)
   })
-  option('Shuffle all',()=>begin(quickOrder(orders,undefined,engine.state.order.id)),'gold')
+  option('Shuffle all 13 districts',()=>begin(quickOrder([...orders,...generatedOrders],undefined,engine.state.order.id)),'gold')
 }
-button('districts').onclick=districts
+button('districts').onclick=districtsMenu
 button('start').onclick=()=>begin(intro)
 button('daily').onclick=()=>{
   const daily=dailyOrder(orders)
@@ -324,7 +356,8 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   phase='street'
   home.hidden=el('results').hidden=el('legend').hidden=el('tap').hidden=true
   game.hidden=el('radio').hidden=el('pause').hidden=el('hint').hidden=false
-  text('mode',chapter?'Level '+(orders.indexOf(order)+1):mode==='daily'?'Daily · '+day:'Quick search')
+  const street=generatedOrders.indexOf(order)+1
+  text('mode',street?'Street '+street:chapter?'Level '+(orders.indexOf(order)+1):mode==='daily'?'Daily · '+day:'Quick search')
   text('district',order.map.name)
   text('hint',matchMedia('(pointer: coarse)').matches?'Tap a street or hold an edge':'Walk with arrows or click the street')
   button('receipt').textContent='Clues'
@@ -338,6 +371,11 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
 function retry(){begin(engine.state.order,engine.state.mode,day,chapter)}
 button('retry').onclick=retry
 button('next').onclick=()=>{
+  if(generatedOrders.includes(engine.state.order)) {
+    const next=streets(progress).next
+    if(!next || next.order===engine.state.order)return sideStreets()
+    return begin(next.order)
+  }
   const next=routeBook().next
   if(chapter && next!==-1)return begin(orders[next],'quick','',true)
   if(chapter)return levels()
@@ -368,12 +406,17 @@ function finish(){
   const unlock=themes.find(t=>t.at>oldTotal&&t.at<=book.total)
   if(s.mode==='quick' && won && s.order===intro)chapter=true
   text('next',chapter?(book.next===-1?'Levels':'Level '+(book.next+1)):'New order')
+  const street=generatedOrders.indexOf(s.order)+1
+  if(street){
+    const {next}=streets(progress)
+    text('next',next && next.order!==s.order?'Street '+next.number:'Side streets')
+  }
   text('outcome',won?'Delivered hot!':'Food got cold')
   text('medal','★'.repeat(score.stamps)+'☆'.repeat(3-score.stamps)+' · '+elapsed+' · '+callCount(s.calls))
   text('stats',Number(apart.toFixed(1))+' tiles apart. '+walk+' to walk to the original curb. You walked '+s.walked.toFixed(1)+'.')
   text('best',best?(improved?'New best':'Best')+' · '+(best.tenths/10).toFixed(1)+' s · '+(best.live?'Live':'Local'):'Closest gap · '+nearest.toFixed(1)+' tiles')
   text('advice',unlock?'Unlocked '+unlock.name+'! Pick it in Levels. '+score.missing.join(' '):score.missing.join(' ') || 'All three stamps! Can you beat your time?')
-  shareText=`I'm Outside · ${day || s.order.map.name} · ${won?'Delivered':'Cold'} · ${elapsed} · ${score.stamps}/3 stamps`
+  shareText=`I'm Outside · ${day || (street?'Street '+street+' · ':'')+s.order.map.name} · ${won?'Delivered':'Cold'} · ${elapsed} · ${score.stamps}/3 stamps`
   button('retry').focus({preventScroll:true})
 }
 function say(message:string, source='Rider'){

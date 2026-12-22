@@ -1,5 +1,6 @@
 import type { Decision, Edge, Facing, RadioRequest, Stop } from '../shared.js'
 import { orders } from '../world/orders.js'
+import { generatedOrders } from '../world/generated/index.js'
 
 export const slots = ['above', 'beside', 'across', 'sound', 'facing'] as const
 const headings = ['N', 'E', 'S', 'W'] as const
@@ -18,7 +19,7 @@ export function relativeTurn(edge: Edge, facing: Facing) {
 }
 
 export function scene(request: RadioRequest) {
-  const order = orders.find(o => o.id === request.orderId)
+  const order = orders.find(o => o.id === request.orderId) ?? generatedOrders.find(o => o.id === request.orderId)
   if (!order || order.map.version !== request.version) return null
   const stop = order.map.stops.find(s => s.id === request.stop)
   if (!stop) return null
