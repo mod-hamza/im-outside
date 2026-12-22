@@ -211,8 +211,21 @@ function sound(){
 preferences()
 document.querySelector<HTMLButtonElement>('.sound')!.onclick=sound
 
+let runToggle=false
+const sprinting=()=>runToggle||keys.has('shift')
+function showSpeed(){
+  const active=sprinting()
+  button('run').setAttribute('aria-pressed',String(active))
+  button('run').classList.toggle('mint',active)
+}
+button('run').onclick=()=>{
+  runToggle=!runToggle
+  showSpeed()
+  canvas.focus({preventScroll:true})
+}
 function release(){
   keys.clear()
+  showSpeed()
   held=undefined
 }
 function close(){
@@ -379,6 +392,7 @@ button('daily').onclick=()=>{
 }
 function begin(order:Order, mode:Mode='quick', date='', level=false){
   chapter=level
+  runToggle=false
   close()
   engine=createEngine(order,mode)
   day=date
@@ -392,7 +406,6 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   const street=generatedOrders.indexOf(order)+1
   text('mode',street?'Street '+street:chapter?'Level '+(orders.indexOf(order)+1):mode==='daily'?'Daily · '+day:'Quick search')
   text('district',order.map.name)
-  text('hint',matchMedia('(pointer: coarse)').matches?'Tap a street or hold an edge':'Walk with arrows or click the street')
   game.classList.toggle('lesson',order===intro && !progress.stamps(intro))
   el('hint').innerHTML=matchMedia('(pointer: coarse)').matches?
     `<i class="touchDot"></i> Tap to walk <b>${icon('run')} Run</b>`:
@@ -558,6 +571,11 @@ window.addEventListener('keydown',e=>{
   if(phase==='home'&&key==='enter'&&e.target===document.body){e.preventDefault();begin(intro);return}
   if(phase==='result'&&key==='r')return retry()
   if(phase!=='street')return
+  if(key==='shift'){
+    keys.add(key)
+    showSpeed()
+    return
+  }
   if(movement.includes(key)){
     e.preventDefault()
     keys.add(key)
@@ -570,7 +588,11 @@ window.addEventListener('keydown',e=>{
   }
   if(Object.hasOwn(action,key)){e.preventDefault();action[key]()}
 })
-window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()))
+window.addEventListener('keyup',e=>{
+  const key=e.key.toLowerCase()
+  keys.delete(key)
+  if(key==='shift')showSpeed()
+})
 window.addEventListener('blur',release)
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&phase==='street')pause()
@@ -612,11 +634,11 @@ function frame(ms:number){
     const s=engine.state
     if(phase==='street'){
       let input={x:down('d','arrowright')-down('a','arrowleft'),y:down('s','arrowdown')-down('w','arrowup')}
-      if(held && ms-held.since>260 && !keys.size)input=edge(held)
+      if(held && ms-held.since>260 && !input.x && !input.y)input=edge(held)
       const before=s.remaining, target=s.target, horns=s.cooldown
       // A long frame must not turn one held key into an uncontrolled walk.
       if(dt>1.5 && s.phase==='playing'){pause();requestAnimationFrame(frame);return}
-      engine.tick(dt,canvas===spatial?depth!.direction(input):input)
+      engine.tick(dt,canvas===spatial?depth!.direction(input):input,sprinting())
       if(target||s.target)scooter(s.target?ear():null)
       nearest=Math.min(nearest,Math.hypot(s.player.x-s.rider.x,s.player.y-s.rider.y))
       if(s.walked-stepAt>=1.35){play('step');stepAt=s.walked}

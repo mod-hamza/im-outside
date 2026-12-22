@@ -65,13 +65,15 @@ export function customer() {
   })
   return {
     root,
-    stride(distance: number, moving: boolean, ms: number) {
+    stride(distance: number, moving: boolean, ms: number, running=false) {
       const phase = distance*tau*.9
-      torso.position.y = ms ? (moving ? .046*Math.abs(Math.sin(phase)) : .016*Math.sin(ms/430)) : 0
+      const sprint = running && moving
+      torso.rotation.x = sprint ? .15 : 0
+      torso.position.y = ms ? (moving ? (sprint ? .09 : .046)*Math.abs(Math.sin(phase)) : .016*Math.sin(ms/430)) : 0
       for (const {side,foot,arm} of limbs) {
         const swing = moving ? Math.sin(phase)*side : 0
-        foot.rotation.x = swing*.78
-        arm.rotation.x = -swing*.52 - (side > 0 ? .7 : .13)
+        foot.rotation.x = swing*(sprint ? 1.14 : .78)
+        arm.rotation.x = -swing*(sprint ? .91 : .52) - (side > 0 ? .7 : .13)
         arm.rotation.z = side*.14
         arm.position.y = .743 + torso.position.y
       }
