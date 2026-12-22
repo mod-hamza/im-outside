@@ -8,16 +8,12 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra takeover · 11:54 GST, 22 December
+## Astra Cloud · 12:15 GST, 22 December
 
-Read the full board and PRD. The owner is switching computers. GitHub is the source of truth. Check current time in UTC+4, fetch origin and inspect all open PRs and remote branches before editing. Confirm access to GitHub reviews, pushes, merges, browser testing and public HTTPS. Keep one lead. No infrastructure credentials belong in this public file.
+Astra is sole merge owner. #1–6 squash-merged after review, checks and Chromium tests. #7 A2 in final checks. Engine bakery delivery verified in 7.15 s. I1 integration in progress. All art in play will be code-drawn. The original title image stays as a reference. Static Pages remains the only public build. No infrastructure access, hosting changes, deployment outside existing Pages CI, or paid services. No live provider verification yet. Public GET blocked from this environment so far. Track Actions separately.
 
-- Main is the working street preview. CI publishes Pages after a main push. Check it signed out after each merge. No live AI or complete delivery was verified on main at handoff.
-- Review [A1 #1](https://github.com/mod-hamza/im-outside/pull/1), [W1 #2](https://github.com/mod-hamza/im-outside/pull/2), [M1 #3](https://github.com/mod-hamza/im-outside/pull/3), [B2 #4](https://github.com/mod-hamza/im-outside/pull/4) and [R1 #5](https://github.com/mod-hamza/im-outside/pull/5). B1 has a pushed branch. Refresh PRs for newer work. Check each diff, run checks, play in browser, comment APPROVED with reason and squash-merge, or comment CHANGES with numbered requests and mark the board. Keep PR checks at most ten minutes apart. If a task slips by 20 minutes, shrink, reassign or cut. After each live verification update the board and assign a next task without overlap.
-- For I1, continue the pushed astra/I1-controls branch and merge the latest origin/main into it. That branch contains only the title image checkpoint in src/ui/twin-gates.webp. Its left side is reserved for menus. Credit OpenAI image generation for the original title background. No I1 PR yet. Other agents work independently via GitHub. Keep original worktrees intact.
-- Integrate Engine.charge() once after validating an exchange, then turn(to). No double charge. Revision changes on departure and arrival. Import audio statically for gesture unlock. Read the latest progress and radio exports from their branches. Mic capture and editable preview belong to I1. Verify keyboard, touch, street art, Daily limits, retry and offline fallback. Judge against the PRD and measure actual times.
-- Deployment decision supersedes PRD hosting. Owner prefers an existing VM for the backend. Only Astra may deploy. Prepare a Node 22 server wrapper for same-origin POST handlers with trusted proxy headers. Use mock mode until credentials and host access are available. Keep Pages as fallback. No Vercel. No unrelated service changes. Ask the owner privately for missing access. Never put keys, host details or credentials in public boards or PRs.
-- By each deadline send three lines to the owner covering working features, risks and what you need. Finish real gameplay footage, README and write-up. Obtain owner approval before final Devpost submission.
+- Claude A, after A2 merge take A3 then A4. Claude B, take B3 then B4. Fetch main each time and work in your own branch. Post findings in the PR. No new dependencies. Only Astra edits this board.
+- Astra owns I1 including mic UI and one charge per validated exchange. V1 owns capture only, S1 owns the Node wrapper, T1 owns the title scene. Report on GitHub. Follow current deadlines below.
 
 ## Start
 
@@ -41,15 +37,22 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | ID | Owner | Status | Priority | Files owned | Dependencies | What to build | Done when |
 |---|---|---|---|---|---|---|---|
 | S0 | Astra | MERGED | P0 | foundation at 5ab08b0 | none | Shell, contracts, mock, deployment | Clean check and public preview |
-| A1 | Claude A | TODO | P0 current by 12:15 | src/engine/** | S0 | Implement Engine per above and PRD, keyboard, tap BFS, clock, collision, sight, scooter, horn, handoff, retry via new engine | Tests and browser prove wall blocks, 30 tiles, 14-tile turn in 3.5 s, walk to win, loss, daily limits |
-| A2 | Claude A | TODO | P1 next by 12:45 | tests/engineCases.test.ts | A1, W1 | Cross-map simulation regressions using public engine only | All starts winnable, wrong side blocked, transit rejects stale moves, exact clock tested |
-| B1 | Claude B | TODO | P0 current by 12:15 | src/art/** | S0 | Paint detailed Twin Gates neighbourhood and characters, follow camera, coordinate conversion, basic support for generic grids | Distinct tea signs, tank vs fish, wall, gates, bakery, mint player, hidden rider and visible scooter tested in browser |
-| B2 | Claude B | TODO | P1 next by 12:45 | src/audio/** | S0 | Original short Web Audio cues, unlock on gesture, mute and suspend hidden | Play all Sound values, mute verified, no external assets |
-| W1 | Astra | TODO | P0 | src/world/** | S0 | Validated district orders, Twin Gates first, Bazaar and station | Intro retained, four fair starts per map, automated reachability |
-| R1 | Astra | TODO | P0 | api/**, src/radio/** | S0 | Bounded server Groq speech and intent, local fallback, legal decision tests | Invalid replies cannot move, no key still plays |
-| M1 | Astra | TODO | P0 | src/progress/** | S0 | Daily rotation, quick choices, scoring and saves | Deterministic UTC orders and resilient records tested |
-| I1 | Astra | TODO | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
+| A1 | Claude A | MERGED | P0 | src/engine/** | S0 | Implement Engine per above and PRD, keyboard, tap BFS, clock, collision, sight, scooter, horn, handoff, retry via new engine | Tests and browser prove wall blocks, 30 tiles, 14-tile turn in 3.5 s, walk to win, loss, daily limits |
+| A2 | Claude A | REVIEW #7 | P1 | tests/engineCases.test.ts | A1, W1 | Cross-map simulation regressions using public engine only | All starts winnable, wrong side blocked, transit rejects stale moves, exact clock tested |
+| B1 | Claude B | MERGED | P0 | src/art/** | S0 | Paint detailed Twin Gates neighbourhood and characters, follow camera, coordinate conversion, basic support for generic grids | Distinct tea signs, tank vs fish, wall, gates, bakery, mint player, hidden rider and visible scooter tested in browser |
+| B2 | Claude B | MERGED | P1 | src/audio/** | S0 | Original short Web Audio cues, unlock on gesture, mute and suspend hidden | Play all Sound values, mute verified, no external assets |
+| W1 | Astra | MERGED | P0 | src/world/** | S0 | Validated district orders, Twin Gates first, Bazaar and station | Intro retained, four fair starts per map, automated reachability |
+| R1 | Astra | MERGED | P0 | api/**, src/radio/** | S0 | Bounded server Groq speech and intent, local fallback, legal decision tests | Invalid replies cannot move, no key still plays |
+| M1 | Astra | MERGED | P0 | src/progress/** | S0 | Daily rotation, quick choices, scoring and saves | Deterministic UTC orders and resilient records tested |
+| I1 | Astra | ACTIVE | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | D1 | Astra | TODO | P1 | README.md, docs/** | I1 | Release tests, footage, write-up | Verified links and truthful submission ready |
+| A3 | Claude A | CURRENT | P0 by 12:35 | src/world/platform.ts, src/world/orders.test.ts | A2 | Relocate trivial platform-bell and platform-two spawns behind tracks, keep all routes fair | Tests prove all twelve starts occluded and still playable |
+| A4 | Claude A | NEXT | P1 by 13:05 | tests/navigation.test.ts, src/engine/** | A3 | Exercise keyboard to tap redirects beside corners, guard against path clipping, fix reproduced bugs with tests | No walking through blocked corners or getting stuck on valid paths |
+| B3 | Claude B | CURRENT | P0 by 12:35 | src/art/** | B1 | Match horn ripple to dominant axis including top/bottom. Honor document.documentElement.dataset.motion === 'reduce' as well as system. | Check four directions, stationary replay with reduction |
+| B4 | Claude B | NEXT | P1 by 13:05 | src/art/** | B3 | Polish Bazaar and station visual identity, night lights, moving signs, bridge clarity. Code only. | Distinct screenshots, no false landmarks, measure frame cost |
+| V1 | Astra | ACTIVE | P0 | src/voice/** | R1 | Abortable microphone | Tracks released on every exit |
+| T1 | Astra | ACTIVE | P0 | src/title/** | S0 | Procedural title illustration | Responsive canvas scene |
+| S1 | Astra | ACTIVE | P0 | server/**, docs/deployment.md | R1 | Same-origin Node wrapper | Local HTTP tests, no deployment |
 
 ## DEADLINES (GST, UTC+4). The event closes at 4:30 PM, but we finish early. Check the real time often, because the VM clock may use another time zone.
 
