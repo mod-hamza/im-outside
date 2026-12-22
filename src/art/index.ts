@@ -4,6 +4,8 @@ import { brush, cream, ink } from './pixels'
 import { spin } from './landmarks'
 import { lip, paintStreet, T, type Street } from './street'
 
+export { selfie } from './selfie'
+
 const middle = (p:Point):Point => ({x:Math.round(p.x*T+T/2),y:Math.round(p.y*T+T/2+4)})
 const clamp = (n:number,most:number) => most<0 ? Math.round(most/2) : Math.max(0,Math.min(most,Math.round(n)))
 
