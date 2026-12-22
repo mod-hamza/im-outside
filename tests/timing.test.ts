@@ -109,6 +109,17 @@ describe('handoff and expiry together',() => {
 })
 
 describe('a call on the last tick',() => {
+  it('reaches every whole second without rounding up the displayed clock',() => {
+    for (const fps of [10,30,60,75,120,144]) {
+      const g = createEngine(intro,'quick')
+      g.honk()
+      for (let second=1; second<=45; second++) {
+        for (let i=0; i<fps; i++) g.tick(1/fps,p(0,-1))
+        expect(g.state.remaining).toBe(45-second)
+        expect(g.state.cooldown).toBe(Math.max(0,5-second))
+      }
+    }
+  })
   // Many small frames leave a rounding residue, which must never survive as time on the clock.
   it('ends the order when it uses exactly the time that is left, at any frame rate',() => {
     for (const mode of ['quick','daily'] as const) for (const fps of [144,120,75,60,50,30,10]) for (const left of [2,1]) {
