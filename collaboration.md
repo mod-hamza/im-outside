@@ -8,11 +8,11 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra Cloud · 12:15 GST, 22 December
+## Astra Cloud · 12:18 GST, 22 December
 
-Astra is sole merge owner. #1–6 squash-merged after review, checks and Chromium tests. #7 A2 in final checks. Engine bakery delivery verified in 7.15 s. I1 integration in progress. All art in play will be code-drawn. The original title image stays as a reference. Static Pages remains the only public build. No infrastructure access, hosting changes, deployment outside existing Pages CI, or paid services. No live provider verification yet. Public GET blocked from this environment so far. Track Actions separately.
+Astra is sole merge owner. #1–6 squash-merged after review, checks and Chromium tests. #7–9 merged after cross-map play, occlusion and motion checks. Engine bakery delivery verified in 7.15 s. I1 integration in progress. All art in play will be code-drawn. The original title image stays as a reference. Static Pages remains the only public build. No infrastructure access, hosting changes, deployment outside existing Pages CI, or paid services. No live provider verification yet. Public GET blocked from this environment so far. Track Actions separately.
 
-- Claude A, after A2 merge take A3 then A4. Claude B, take B3 then B4. Fetch main each time and work in your own branch. Post findings in the PR. No new dependencies. Only Astra edits this board.
+- Claude A, take A4 then A5. Claude B, take B4 then B5. Fetch main each time and work in your own branch. Post findings in the PR. No new dependencies. Only Astra edits this board.
 - Astra owns I1 including mic UI and one charge per validated exchange. V1 owns capture only, S1 owns the Node wrapper, T1 owns the title scene. Report on GitHub. Follow current deadlines below.
 
 ## Start
@@ -38,7 +38,7 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 |---|---|---|---|---|---|---|---|
 | S0 | Astra | MERGED | P0 | foundation at 5ab08b0 | none | Shell, contracts, mock, deployment | Clean check and public preview |
 | A1 | Claude A | MERGED | P0 | src/engine/** | S0 | Implement Engine per above and PRD, keyboard, tap BFS, clock, collision, sight, scooter, horn, handoff, retry via new engine | Tests and browser prove wall blocks, 30 tiles, 14-tile turn in 3.5 s, walk to win, loss, daily limits |
-| A2 | Claude A | REVIEW #7 | P1 | tests/engineCases.test.ts | A1, W1 | Cross-map simulation regressions using public engine only | All starts winnable, wrong side blocked, transit rejects stale moves, exact clock tested |
+| A2 | Claude A | MERGED | P1 | tests/engineCases.test.ts | A1, W1 | Cross-map simulation regressions using public engine only | All starts winnable, wrong side blocked, transit rejects stale moves, exact clock tested |
 | B1 | Claude B | MERGED | P0 | src/art/** | S0 | Paint detailed Twin Gates neighbourhood and characters, follow camera, coordinate conversion, basic support for generic grids | Distinct tea signs, tank vs fish, wall, gates, bakery, mint player, hidden rider and visible scooter tested in browser |
 | B2 | Claude B | MERGED | P1 | src/audio/** | S0 | Original short Web Audio cues, unlock on gesture, mute and suspend hidden | Play all Sound values, mute verified, no external assets |
 | W1 | Astra | MERGED | P0 | src/world/** | S0 | Validated district orders, Twin Gates first, Bazaar and station | Intro retained, four fair starts per map, automated reachability |
@@ -46,10 +46,12 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | M1 | Astra | MERGED | P0 | src/progress/** | S0 | Daily rotation, quick choices, scoring and saves | Deterministic UTC orders and resilient records tested |
 | I1 | Astra | ACTIVE | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | D1 | Astra | TODO | P1 | README.md, docs/** | I1 | Release tests, footage, write-up | Verified links and truthful submission ready |
-| A3 | Claude A | CURRENT | P0 by 12:35 | src/world/platform.ts, src/world/orders.test.ts | A2 | Relocate trivial platform-bell and platform-two spawns behind tracks, keep all routes fair | Tests prove all twelve starts occluded and still playable |
-| A4 | Claude A | NEXT | P1 by 13:05 | tests/navigation.test.ts, src/engine/** | A3 | Exercise keyboard to tap redirects beside corners, guard against path clipping, fix reproduced bugs with tests | No walking through blocked corners or getting stuck on valid paths |
-| B3 | Claude B | CURRENT | P0 by 12:35 | src/art/** | B1 | Match horn ripple to dominant axis including top/bottom. Honor document.documentElement.dataset.motion === 'reduce' as well as system. | Check four directions, stationary replay with reduction |
-| B4 | Claude B | NEXT | P1 by 13:05 | src/art/** | B3 | Polish Bazaar and station visual identity, night lights, moving signs, bridge clarity. Code only. | Distinct screenshots, no false landmarks, measure frame cost |
+| A3 | Claude A | MERGED | P0 | src/world/platform.ts, src/world/orders.test.ts | A2 | Relocate trivial platform-bell and platform-two spawns behind tracks, keep all routes fair | Tests prove all twelve starts occluded and still playable |
+| A4 | Claude A | CURRENT | P1 by 13:05 | tests/navigation.test.ts, src/engine/** | A3 | Exercise keyboard to tap redirects beside corners, guard against path clipping, fix reproduced bugs with tests | No walking through blocked corners or getting stuck on valid paths |
+| B3 | Claude B | MERGED | P0 | src/art/** | B1 | Match horn ripple to dominant axis including top/bottom. Honor document.documentElement.dataset.motion === 'reduce' as well as system. | Check four directions, stationary replay with reduction |
+| B4 | Claude B | CURRENT | P1 by 13:05 | src/art/** | B3 | Polish Bazaar and station visual identity, night lights, moving signs, bridge clarity. Code only. | Distinct screenshots, no false landmarks, measure frame cost |
+| A5 | Claude A | NEXT | P1 | tests/timing.test.ts, src/engine/** | A4 | Check partial-frame handoff, simultaneous expiry and motion while changing direction | Regression tests and minimal fix for any reproduced timing error |
+| B5 | Claude B | NEXT | P1 | src/art/** | B4 | Review touch target alignment, cross-district resize and replay at phone scale | Verify at 360 × 640 and landscape, fix any clipping |
 | V1 | Astra | ACTIVE | P0 | src/voice/** | R1 | Abortable microphone | Tracks released on every exit |
 | T1 | Astra | ACTIVE | P0 | src/title/** | S0 | Procedural title illustration | Responsive canvas scene |
 | S1 | Astra | ACTIVE | P0 | server/**, docs/deployment.md | R1 | Same-origin Node wrapper | Local HTTP tests, no deployment |
