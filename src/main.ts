@@ -363,7 +363,7 @@ function districtsMenu(){
   const descriptions=['Two tea stalls. One long wall.','Cut through the market aisle.','Find the footbridge over the tracks.']
   const maps=[...new Map(orders.map(o=>[o.map.id,o.map])).values()]
   maps.forEach((map,i)=>{
-    const best=progress.best(map.id)
+    const best=progress.best(map.id,undefined,map.version)
     const card=option('',()=>begin(quickOrder(orders,map.id,engine.state.order.id)),'postcard')
     const picture=document.createElement('canvas')
     picture.width=120
@@ -384,7 +384,7 @@ button('districts').onclick=districtsMenu
 button('start').onclick=()=>begin(intro)
 button('daily').onclick=()=>{
   const daily=dailyOrder(orders)
-  const record=progress.daily(daily.day)
+  const record=progress.daily(daily.day,undefined,daily.order)
   modal('Daily Delivery',`<small>${daily.day} UTC · ${daily.order.map.name}</small>
   <p>One call. One horn. 40 seconds. Everyone gets the same order until midnight UTC.</p>
   <p>${record.first?'First clear '+(record.first.tenths/10).toFixed(1)+' s · Best '+(record.best!.tenths/10).toFixed(1)+' s':'No clear today'} · Streak ${progress.streak()}</p>`)
