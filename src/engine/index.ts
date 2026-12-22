@@ -201,7 +201,7 @@ export function createEngine(order:Order,mode:Mode):Engine {
       if (over() || (mode === 'daily' && state.calls >= 1)) return false
       state.phase = 'playing'
       state.calls++
-      state.remaining = Math.max(0,state.remaining-CALL_COST)
+      state.remaining = spend(state.remaining,CALL_COST)
       if (state.remaining === 0) finish('lost')
       return true
     },
