@@ -2,27 +2,79 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <meta name="theme-color" content="#17172e">
+  <meta name="description" content="Two gates. One wrong pin. Follow the horn, call your rider and get dinner while it's hot in three pixel-art neighbourhoods.">
   <title>I'm Outside — Two gates. One wrong pin.</title>
   <link rel="icon" href="./pin.svg">
 </head>
 <body>
   <main>
-    <header><span>№ 01 &nbsp; / &nbsp; Twin Gates</span><span id="heat">45 s</span></header>
-    <h1>I'M <em>OUTSIDE</em></h1>
-    <canvas width="320" height="144" aria-label="Twin Gates neighbourhood"></canvas>
-    <section>
-      <small>RIDER &nbsp; • &nbsp; LOCAL RADIO</small>
-      <p role="status"></p>
-      <button id="start">Find my food →</button>
-      <div id="actions" hidden>
-        <button id="ask">Above you?</button>
-        <button id="horn">Honk</button>
-        <button id="retry">Same order</button>
+    <section id="home">
+      <canvas id="night" width="480" height="270" aria-hidden="true"></canvas>
+      <div class="corner">
+        <button id="help" aria-label="How to play" data-icon="help"></button>
+        <button class="sound" aria-label="Sound"></button>
+      </div>
+      <div id="menu">
+        <h1 aria-label="I'm Outside"></h1>
+        <strong class="tag">Two gates. One wrong pin.</strong>
+        <div class="incoming">
+          <i data-icon="scooter"></i>
+          <div><small>Rider · now</small><div>“I'm outside. Gate 2, beside the tea stall.”</div></div>
+        </div>
+        <button id="start" class="gold" data-icon="play">Find my food</button>
+        <div class="pair">
+          <button id="districts" data-icon="map">Districts</button>
+          <button id="daily" data-icon="daily">Daily</button>
+        </div>
       </div>
     </section>
-    <footer>Two gates. One wrong pin. &nbsp; / &nbsp; Street preview</footer>
+    <section id="game" hidden>
+      <header>
+        <div><small id="mode"></small><strong id="district"></strong></div>
+        <div id="timer"><span id="heat"></span><div id="bar"><i></i></div></div>
+        <button id="pause" aria-label="Pause" data-icon="pause"></button>
+      </header>
+      <div class="field">
+        <canvas id="street" width="320" height="256" tabindex="0" aria-label="Neighbourhood. Walk with arrows or WASD. Tap a street to walk."></canvas>
+        <span id="tap" hidden></span>
+        <span id="hint">Walk with arrows or tap the street</span>
+      </div>
+      <aside id="radio">
+        <div class="ticket">
+          <div class="line"><small id="channel">Rider</small><button id="receipt" data-icon="receipt">Clues</button></div>
+          <p id="message" role="status"></p>
+          <small id="limits"></small>
+        </div>
+        <div id="actions">
+          <button id="call" class="mint" data-icon="call">Call <kbd>↵</kbd></button>
+          <button id="horn" class="gold" data-icon="horn">Honk <kbd>H</kbd></button>
+          <button id="guide" data-icon="turn">Guide <kbd>G</kbd></button>
+          <button id="inspect" data-icon="search">Inspect <kbd>E</kbd></button>
+        </div>
+        <div class="tips">Move with WASD, arrows or a tap. Ask for a landmark or guide the rider one turn at a time. Meet at the same curb.</div>
+      </aside>
+      <aside id="results" hidden>
+        <div class="ticket">
+          <small id="medal"></small><h2 id="outcome" role="status"></h2>
+          <p id="stats"></p><div id="best"></div>
+          <div id="advice"></div>
+        </div>
+        <button id="retry" class="gold" data-icon="retry">Same order <kbd>R</kbd></button>
+        <div class="pair">
+          <button id="next">New order</button>
+          <button id="back">Menu</button>
+        </div>
+        <button id="share">Copy result</button>
+      </aside>
+      <footer><span id="legend" hidden><b>You</b> · <em>Rider</em> · · · Original walk</span><span id="status"></span></footer>
+    </section>
   </main>
+  <dialog id="sheet" aria-labelledby="title">
+    <div class="line"><h2 id="title"></h2><button id="close" data-icon="close" aria-label="Close"></button></div>
+    <div id="panel"></div>
+  </dialog>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>
