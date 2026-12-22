@@ -91,3 +91,7 @@
  .spatial:has(#results:not([hidden])) header{max-width:calc(100vw - 350px)}
  .spatial:has(#results:not([hidden])) #timer{display:none}
 }
+.chapter.extra{grid-template-columns:1.35fr repeat(4,1fr)}
+.extra canvas{width:100%;align-self:center;image-rendering:pixelated;border:2px solid #676391;border-radius:4px}
+.extra button span{color:var(--gold);letter-spacing:-1px}
+@media(max-width:900px){.spatial .ticket .line{height:44px}.spatial #receipt{margin-top:0}}
