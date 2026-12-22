@@ -607,7 +607,11 @@ surface.onpointerdown=e=>{
   canvas.setPointerCapture(e.pointerId)
   const r=canvas.getBoundingClientRect()
   const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height
-  held={id:e.pointerId,x,y,since:performance.now()}
+  // The 3D street runs underneath the HUD. Treat the last strip of exposed
+  // pavement as its lower edge, keeping tap targets in real canvas coordinates.
+  const bottom=canvas===spatial?el('radio').getBoundingClientRect().top:r.bottom
+  const lower=e.clientY>=bottom-(bottom-r.top)*.12 && e.clientY<bottom
+  held={id:e.pointerId,x,y:lower?1:y,since:performance.now()}
   const tile=view.tile(e.clientX,e.clientY)
   const {player,order}=engine.state
   const near=Math.hypot(tile.x-player.x,tile.y-player.y)<=2
