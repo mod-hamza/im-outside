@@ -324,8 +324,8 @@ button('help').onclick=()=>{
     <div>${icon('turn')}<strong>Guide</strong>Move the scooter</div>
     <div>${icon('scooter')}<strong>Meet</strong>Same curb</div>
   </div><p>Walk with WASD, arrows or a tap. Hold Shift or tap Run. Rotate with Z and X.</p>
-  <small>H · Honk　 Q · Call　 G · Guide　 E · Inspect</small>
-  <small>Enter · Type　 V · Voice　 Esc · Pause</small>`)
+  <small>H · Honk &nbsp;  Q · Call &nbsp;  G · Guide &nbsp;  E · Inspect</small>
+  <small>Enter · Type &nbsp;  V · Voice &nbsp;  Esc · Pause</small>`)
   option('Find my food',()=>begin(intro),'gold')
 }
 function sideStreets(){
@@ -465,7 +465,7 @@ function finish(){
   }
   text('outcome',won?'Delivered hot!':'Food got cold')
   text('medal','★'.repeat(score.stamps)+'☆'.repeat(3-score.stamps)+' · '+elapsed+' · '+callCount(s.calls))
-  text('stats',Number(apart.toFixed(1))+' tiles apart · '+walk+' to walk · You '+s.walked.toFixed(1))
+  text('stats',Number(apart.toFixed(1))+' tiles apart · '+walk+' to walk · You walked '+s.walked.toFixed(1))
   text('best',best?(improved?'New best':'Best')+' · '+(best.tenths/10).toFixed(1)+' s · '+(best.live?'Live':'Local'):'Closest gap · '+nearest.toFixed(1)+' tiles')
   text('advice',unlock?'Unlocked '+unlock.name+'! Pick it in Levels. '+score.missing.join(' '):score.missing.join(' ') || 'Perfect delivery!')
   shareText=`I'm Outside · ${day || (street?'Street '+street+' · ':'')+s.order.map.name} · ${won?'Delivered':'Cold'} · ${elapsed} · ${score.stamps}/3 stamps`
@@ -551,7 +551,7 @@ function update(){
   el('bar').firstElementChild!.setAttribute('style','width:'+Math.round(time*100/(daily?40:45))+'%')
   text('limits',daily?`Calls ${1-s.calls}/1 · Horns ${1-s.horns}/1`:`${callCount(s.calls)} · ${s.cooldown?'Horn in '+Math.ceil(s.cooldown)+' s':'Horn ready'}`)
   const canSnap=!s.target && (!daily || !s.calls)
-  if(button('snap').disabled===canSnap)button('snap').disabled=!canSnap
+  button('snap').disabled=!canSnap
   const cue=s.phase!=='ready'||s.calls?'':s.horns?'snap':'horn'
   if(game.dataset.cue!==cue)game.dataset.cue=cue
   el('you').hidden=canvas!==spatial||s.phase!=='ready'

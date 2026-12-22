@@ -5,7 +5,7 @@
 }
 #radio .speech p{margin:2px 0;line-height:1.25;font-weight:750}
 #radio #limits{grid-column:1/-1;padding-top:5px;font-size:11px}
-#snap{
+#snap{pointer-events:auto;
   position:relative;width:62px;height:62px;padding:0;border-radius:14px;
   background:linear-gradient(#ffba6c,#fa754a);align-self:center
 }
@@ -73,3 +73,7 @@
  #game.spatial #radio .conversation{padding:6px}
  #game.spatial #radio #limits{border:0;position:absolute;clip-path:inset(50%)}
 }
+.turns strong{display:flex;align-items:center;gap:5px}
+.turns strong b{display:flex}
+[data-dir=left] b{transform:scaleX(-1)}
+[data-dir=back] b{transform:rotate(180deg)}
