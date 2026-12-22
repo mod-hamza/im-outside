@@ -1,4 +1,6 @@
 import './style.css'
+import './ui/street.css'
+import type { DepthView } from './depth'
 import { createTitle } from './title'
 import { createEngine } from './engine'
 import { journey, themes } from './progress/levels'
@@ -19,7 +21,84 @@ const text = (id:string, value:string) => {
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(node=>node.insertAdjacentHTML('afterbegin',icon(node.dataset.icon!)))
 document.querySelector('h1')!.append(logo())
 const home=el('home'), game=el('game'), sheet=el<HTMLDialogElement>('sheet'), panel=el('panel')
-const canvas=el<HTMLCanvasElement>('street'), view=createView(canvas)
+const flat=el<HTMLCanvasElement>('street'), spatial=el<HTMLCanvasElement>('depth')
+const pixelView=createView(flat)
+let canvas=flat, view=pixelView
+let depth:DepthView|undefined, preparing=false
+let prefer3D=new URLSearchParams(location.search).get('view')!=='2d'
+let ticket=0
+function switchView(useDepth:boolean){
+  const active=useDepth && !!depth
+  canvas=active?spatial:flat
+  view=active?depth!:pixelView
+  spatial.hidden=!active
+  flat.hidden=active
+  game.classList.toggle('spatial',active)
+  el('orbit').hidden=!active || phase==='result'
+  if(active)depth!.orbit(0)
+  held=undefined
+}
+function rotate(step:number){
+  if(canvas!==spatial||sheet.open||phase!=='street')return
+  depth?.orbit(step)
+  release()
+  canvas.focus({preventScroll:true})
+  if(el('channel').textContent==='Horn')say('View rotated. Listen for the next horn.','Street')
+}
+button('ccw').onclick=()=>rotate(-1)
+button('cw').onclick=()=>rotate(1)
+function fallback(){
+  prefer3D=false
+  switchView(false)
+  say('3D unavailable. Keep playing in pixel view.','Street')
+}
+spatial.addEventListener('webglcontextlost',event=>{
+  event.preventDefault()
+  depth=undefined
+  fallback()
+  if(phase==='street')pause()
+})
+function draw(ms:number){
+  if(canvas===flat)return pixelView.draw(engine.state,ms)
+  try{view.draw(engine.state,ms)}
+  catch{fallback();pixelView.draw(engine.state,ms)}
+}
+function ready(){
+  preparing=false
+  game.inert=false
+  el('loading').hidden=true
+  switchView(prefer3D)
+  update()
+  draw(performance.now())
+  previous=performance.now()
+  if(!sheet.open) canvas.focus({preventScroll:true})
+  if(document.hidden && phase==='street')pause()
+}
+async function loadStreet(){
+  const token=++ticket
+  preparing=true
+  game.inert=true
+  text('destination',engine.state.order.map.name)
+  text('loadingStatus','Loading the 3D neighbourhood…')
+  el('loading').hidden=false
+  try{
+    const mod=await import('./depth')
+    if(token!==ticket)return
+    text('loadingStatus','Setting up the camera…')
+    await new Promise(requestAnimationFrame)
+    if(token!==ticket)return
+    depth=mod.createDepth(spatial)
+  }catch{
+    if(token!==ticket)return
+    fallback()
+  }
+  ready()
+}
+button('skip').onclick=()=>{
+  ticket++
+  prefer3D=false
+  ready()
+}
 const progress=createProgress()
 const drawTitle=createTitle(el<HTMLCanvasElement>('night'))
 const system=matchMedia('(prefers-reduced-motion: reduce)')
@@ -172,6 +251,12 @@ function pause(){
   if(phase!=='street') return
   modal('Paused')
   option('Continue',close,'mint')
+  option(canvas===spatial?'Switch to 2D':'Switch to 3D',()=>{
+    close()
+    prefer3D=canvas!==spatial
+    if(prefer3D&&!depth)void loadStreet()
+    else ready()
+  })
   if(document.fullscreenEnabled)option(fullLabel(),fullscreen).id='switchFull'
   option('Restart order',()=>abandon(retry))
   option('Levels',()=>abandon(levels))
@@ -189,7 +274,7 @@ function pause(){
 button('pause').onclick=pause
 button('back').onclick=showMenu
 button('help').onclick=()=>{
-  modal('Find your rider',`<p>You’re wearing mint. The orange pin marks the wall, not the rider. Walk with WASD, arrows or a tap. Hold near an edge to keep moving.</p>
+  modal('Find your rider',`<p>You’re wearing mint. The orange pin marks the wall, not the rider. Walk with WASD, arrows or a tap. Hold near an edge to keep moving. Rotate the 3D street with Z and X or the curved arrows.</p>
   <p>Honk (H) through walls. Ask about a sign (Q) or guide the scooter (G) one turn at a time. Enter opens typing. Use V for voice when connected.</p>
   <p>Each successful call costs 2 seconds. Meet the stopped scooter on the same curb. Inspect (E) reads nearby signs. Escape pauses.</p>
   <p>Earn stamps for delivery, beating par and using at most one call without inspecting an empty curb.</p>`)
@@ -247,10 +332,8 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   text('share','Copy result')
   say(order.opening)
   play('ring')
-  previous=performance.now()
-  update()
-  view.draw(engine.state,previous)
-  canvas.focus({preventScroll:true})
+  if(prefer3D&&!depth)void loadStreet()
+  else ready()
 }
 function retry(){begin(engine.state.order,engine.state.mode,day,chapter)}
 button('retry').onclick=retry
@@ -267,6 +350,7 @@ button('share').onclick=async()=>{
 const callCount = (n:number)=>n+(n===1?' call':' calls')
 function finish(){
   phase='result'
+  el('orbit').hidden=true
   release()
   const s=engine.state
   const won=s.phase==='won'
@@ -298,7 +382,8 @@ function say(message:string, source='Rider'){
 }
 function horn(){
   const before=engine.state.horns
-  say(engine.honk(),'Horn')
+  const caption=engine.honk()
+  say(canvas===spatial?depth!.side(caption):caption,'Horn')
   if(engine.state.horns!==before)play('horn')
   update()
 }
@@ -365,7 +450,7 @@ function update(){
 
 const movement=['a','d','w','s','arrowup','arrowdown','arrowright','arrowleft']
 window.addEventListener('keydown',e=>{
-  if(e.altKey||e.ctrlKey||e.metaKey)return
+  if(preparing || e.altKey||e.ctrlKey||e.metaKey)return
   const key=e.key.toLowerCase()
   if(sheet.open){
     if(key==='v'&&radio&&!(e.target instanceof HTMLInputElement)&&!e.repeat)radio.toggle()
@@ -382,7 +467,7 @@ window.addEventListener('keydown',e=>{
   }
   if(key==='enter'&&e.target instanceof HTMLButtonElement)return
   const action:Record<string,()=>void>={
-    h:horn,e:()=>button('inspect').click(),q:()=>call('ask'),g:()=>call('guide'),
+    z:()=>rotate(-1),x:()=>rotate(1),h:horn,e:()=>button('inspect').click(),q:()=>call('ask'),g:()=>call('guide'),
     v:()=>call('mic'),enter:()=>call('text'),escape:pause
   }
   if(Object.hasOwn(action,key)){e.preventDefault();action[key]()}
@@ -395,7 +480,8 @@ document.addEventListener('visibilitychange',()=>{
 function edge({x,y}:Point){
   return {x:x<.12?-1:x>.88?1:0,y:y<.12?-1:y>.88?1:0}
 }
-canvas.onpointerdown=e=>{
+for(const surface of [flat,spatial]){
+surface.onpointerdown=e=>{
   if(!e.isPrimary||e.button!==0||phase!=='street'||sheet.open)return
   canvas.focus({preventScroll:true})
   canvas.setPointerCapture(e.pointerId)
@@ -416,14 +502,15 @@ canvas.onpointerdown=e=>{
   tap.hidden=false
   tipUntil=performance.now()+380
 }
-canvas.onlostpointercapture=e=>{if(held?.id===e.pointerId)held=undefined}
+surface.onlostpointercapture=e=>{if(held?.id===e.pointerId)held=undefined}
+}
 const down=(a:string,b:string)=>Number(keys.has(a)||keys.has(b))
 function frame(ms:number){
   const dt=Math.max(0,Math.min(46,(ms-previous)/1000))
   previous=ms
   if(phase==='home'){
     if(!sheet.open) drawTitle(ms,system.matches||progress.preferences.reducedMotion)
-  }else if(!sheet.open&&!document.hidden){
+  }else if(!preparing&&!sheet.open&&!document.hidden){
     const s=engine.state
     if(phase==='street'){
       let input={x:down('d','arrowright')-down('a','arrowleft'),y:down('s','arrowdown')-down('w','arrowup')}
@@ -431,7 +518,7 @@ function frame(ms:number){
       const before=s.remaining, target=s.target, horns=s.cooldown
       // A long frame must not turn one held key into an uncontrolled walk.
       if(dt>1.5 && s.phase==='playing'){pause();requestAnimationFrame(frame);return}
-      engine.tick(dt,input)
+      engine.tick(dt,canvas===spatial?depth!.direction(input):input)
       nearest=Math.min(nearest,Math.hypot(s.player.x-s.rider.x,s.player.y-s.rider.y))
       if(s.walked-stepAt>=1.35){play('step');stepAt=s.walked}
       if(target && !s.target){
@@ -444,7 +531,7 @@ function frame(ms:number){
       if(ms>tipUntil&&!el('tap').hidden)el('tap').hidden=true
       if(s.phase==='won'||s.phase==='lost')finish()
     }
-    view.draw(s,ms)
+    draw(ms)
   }
   requestAnimationFrame(frame)
 }

@@ -32,6 +32,13 @@
         </div>
       </div>
     </section>
+    <section id="loading" hidden aria-label="Loading neighbourhood">
+      <small>Incoming delivery</small>
+      <h2 id="destination"></h2>
+      <div class="road"><i data-icon="scooter"></i></div>
+      <span id="loadingStatus" role="status">Building your street…</span>
+      <button id="skip">Play in 2D</button>
+    </section>
     <section id="game" hidden>
       <header>
         <div><small id="mode"></small><strong id="district"></strong></div>
@@ -40,6 +47,11 @@
       </header>
       <div class="field">
         <canvas id="street" width="320" height="256" tabindex="0" aria-label="Neighbourhood. Walk with arrows or WASD. Tap a street to walk."></canvas>
+        <canvas id="depth" hidden tabindex="0" aria-label="3D street. Use arrows or tap to walk. Rotate with Z and X."></canvas>
+        <div id="orbit" hidden>
+          <button id="ccw" aria-label="Rotate left" title="Rotate left (Z)">↶</button>
+          <button id="cw" aria-label="Rotate right" title="Rotate right (X)">↷</button>
+        </div>
         <span id="tap" hidden></span>
         <span id="hint">Walk with arrows or tap the street</span>
       </div>
