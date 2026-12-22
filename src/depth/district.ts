@@ -193,6 +193,23 @@ function station(parent:Group, map:District) {
   s.mesh(parent)
 }
 
+// Distant roof terraces beyond the sealed grid keep edge spawns in town.
+// Their tops stay below the pavements and contain no interactive landmarks.
+function outskirts(root: Group, theme:number){
+  const s=new Shapes()
+  for(let j=-3;j<10;j++)for(let i=-3;i<13;i++){
+    if(i>=0 && i<10 && j>=0 && j<7)continue
+    const seed=(i+3)*31+(j+3)*47
+    const x=i*4+1.5,z=j*4+1.5
+    const y=-.22-(seed%4)*.35
+    s.box(walls[theme][seed%5],x,y-2.8,z,3.81,5.6,3.81)
+    s.box(theme===1?0x463665:0xae6d71,x,y+.04,z,3.9,.1,3.9)
+    s.box(theme===1?0x7d6199:0xf4ac8c,x,y+.095,z,3.48,.05,3.48)
+    if(seed%3) s.box(ink,x+(seed%2?.65:-.85),y+.18,z-.45,.56,.27,.91)
+  }
+  return s.mesh(root)
+}
+
 type Fold = { object: Object3D; x:number; z:number; min:number; streetEdge:boolean }
 
 export function district(map: District) {
@@ -248,5 +265,5 @@ export function district(map: District) {
     folds.push({object:s.mesh(root,cx,0,cz,side*Math.PI/2),x:cx,z:cz,min:.06,streetEdge:adjacent.some(Boolean)})
   }
   const signs = map.signs.map(sign => landmark(root,sign,map.id))
-  return { root, folds, signs }
+  return { root, folds, signs, skyline:outskirts(root,theme) }
 }
