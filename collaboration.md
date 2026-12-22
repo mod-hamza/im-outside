@@ -70,3 +70,5 @@ At each deadline, give me three lines: what works, what is at risk, and what you
 - 11:40 GST · Cut advanced effects, ghosts, share images, model comparisons, NPCs, extra variants, then third district in that order. Protect two districts, two modes, grounded calls and manual play.
 - 11:41 GST · GitHub Pages hosts the keyless preview. Server functions require separate server-capable hosting.
 - 11:43 GST · Keep repositories and development on personal devices. Only Astra deploys. Revisit larger procedural map sets after the core is tested.
+- 11:46 GST · W1 uses 40 × 28 maps twin, bazaar and platform. B1 sign icon names are tank, fish, bread, cross, bus, tree, clock, bike, laundry, cart, bell, suitcase, fan, news and bridge. Use the sign label as fallback. Prioritise Twin Gates.
+- 11:46 GST · Astra agents work on W1 (5180), R1 (5181) and M1 (5182) independently. I1 integrates on 5173. Larger map sets wait for validated core gameplay.
