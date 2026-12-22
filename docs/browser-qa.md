@@ -16,6 +16,7 @@ The browser suites run separately from `npm run check`. The first suite starts t
 
 ```sh
 node tests/browser/run.mjs vite chromium depth skip unavailable
+node tests/browser/run.mjs vite chromium speakers sprint guide
 node tests/browser/run.mjs node chromium staleReply microphone
 node tests/browser/run.mjs vite chromium allOrders streets
 node tests/browser/run.mjs vite firefox
@@ -31,6 +32,9 @@ A failed case saves a screenshot in the ignored `test-results/` directory. The r
 | `depth` | Open the default 3D street, rotate right to see past the Gate 2 sign, send the rider to the bakery and walk there using eight ground taps. Retry and win using camera-relative keyboard input. Switch views twice during a third delivery and keep the heat and clue. |
 | `skip`, `unavailable` | Finish a delivery after skipping the 3D load. With WebGL2 disabled, use pixel view and ask a question. |
 | `keyboard`, `touch`, `mouse` | Use the pixel fallback to play offline with a typed turn or touchscreen, beat the first level using clicks, unlock level two, change themes, reload and check saved progress. Touch uses elapsed wall time with storage disabled. |
+| `speakers` | Start a muted Daily, begin walking, pause, turn sound back on and preview front, left, right and back. Check for a tone each time and verify that heat, calls and horns stay unchanged. |
+| `sprint` | Hold Shift for two seconds and check for nine tiles walked. Retry, tap Run and reach the bakery with two street taps in under six game seconds including the call. Confirm that retry resets Run. |
+| `guide` | Use the four illustrated help steps, follow the horn and photo prompts, pay two seconds for the photo, and identify the two Guide cards. Check that photos are disabled while the rider moves and after the Daily call. |
 | `photo`, `loss` | Request a photo, revisit the receipt, move the rider and check the stale clue. Load corrupt progress, walk against the wall, pause manually and on a long frame, open a call, reach exactly zero heat and retry. |
 | `daily`, `allOrders` | Exhaust the one-call and one-horn allowances, pause, cross midnight UTC and retry. Complete every authored start through the Daily menu without calling. Check each first clear and best. |
 | `streets` | Play all 40 side streets in sequence. Compare travel times for both legal turns, choose the quicker meeting point, make one call and earn three stamps. Check that the menu records all 40 deliveries. |
@@ -42,6 +46,8 @@ The solver reads maps through Vite, computes its own shortest footpath and sends
 
 ## Local evidence
 
-On `fe27750` all 18 cases passed against both the production Node build and Vite. Each run included 12 Daily wins with no calls and 40 consecutive side-street wins with one call and three stamps each. Two further wins on the default 3D street used touch and rotated keyboard controls. The microphone case covers a reproduced race where cancelling a pending transcript let a late response overwrite the draft. The fix shipped in #22.
+On `8f0d055` all 21 cases passed against both the production Node build and Vite. Each run included 12 Daily wins with no calls and 40 consecutive side-street wins with one call and three stamps each. Two further wins on the default 3D street used touch and rotated keyboard controls. The microphone case covers a reproduced race where cancelling a pending transcript let a late response overwrite the draft. The fix shipped in #22.
+
+The sprint case measured nine tiles after two seconds holding Shift. The touch replay took under six seconds including the bakery call. Sound check observes Web Audio oscillator starts. In headphone mode it also checks the first panner's position for each preview. A headset or physical speaker test is still needed to judge perceived direction.
 
 Headless Chromium 156.0.8078.79 on Linux used WebGL2 through SwiftShader. Touch and viewport sizes were emulated. The audio encoder was Chromium's MediaRecorder with a synthetic input. Audio and interpretation responses were fixtures. Firefox, WebKit, physical phones, real microphones, live transcription and deployed endpoints remain unverified by this run.

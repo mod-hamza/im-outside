@@ -5,6 +5,7 @@ import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { chromium, firefox, webkit, expect } from '@playwright/test'
 import { createServer } from 'vite'
+import { speakers, sprint, guide } from './sprint.mjs'
 import { depth, skip, unavailable } from './depth.mjs'
 import { keyboard, touch, mouse, photo, loss, daily, allOrders, streets, layouts } from './game.mjs'
 import { transport, staleReply, microphone, delayedGrant, timeout, denied } from './radio.mjs'
@@ -15,7 +16,7 @@ if (!['node', 'vite'].includes(mode) || !['chromium', 'firefox', 'webkit'].inclu
 }
 const cases = [
   depth, skip, unavailable, keyboard, touch, mouse, photo, loss, daily, allOrders, streets, layouts,
-  transport, timeout, staleReply, denied, delayedGrant, microphone,
+  speakers, sprint, guide, transport, timeout, staleReply, denied, delayedGrant, microphone,
 ]
 for (const selectedName of selected) {
   if (!cases.some(test => test.name === selectedName)) throw Error('Unknown test ' + selectedName)
@@ -72,9 +73,9 @@ try {
     args: name === 'chromium' ? ['--use-fake-device-for-media-stream'] : [],
   })
   console.log(mode, name, browser.version())
+  const phone = { hasTouch: true, viewport: { width: 390, height: 844 } }
   const options = {
-    depth: { hasTouch: true, viewport: { width: 390, height: 844 } },
-    touch: { hasTouch: true, viewport: { width: 390, height: 844 } },
+    sprint: phone, guide: phone, depth: phone, touch: phone,
     daily: { timezoneId: 'America/Los_Angeles' },
     allOrders: { timezoneId: 'Asia/Dubai' },
     layouts: { reducedMotion: 'reduce' },
