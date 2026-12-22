@@ -28,9 +28,9 @@ export function openRadio(panel:HTMLElement, s:Run, link:Link, sound:boolean,
   const positions={left:0,straight:1,back:2,right:3}
   const turns = stop.edges.map((edge,i)=>({edge,i,dir:relativeTurn(edge,s.facing)}))
     .sort((a,b)=>positions[a.dir]-positions[b.dir]).map(({edge,i,dir})=>{
-    const arrow=icon(dir==='left'||dir==='right'?'turn':'up')
-    return `<button data-turn="${i}" data-dir="${dir}" aria-label="Rider’s ${dir} toward ${edge.sign}">
-      <strong><b aria-hidden="true">${arrow}</b> ${dir}</strong><span>${edge.sign}</span></button>`
+    const turn=dir==='straight'?'Straight ahead':dir==='back'?'Turn back':'Rider’s '+dir
+    return `<button data-turn="${i}" data-dir="${dir}">
+      <span>${edge.sign}</span> <strong>${turn}</strong></button>`
   })
   const tools={above:'up',beside:'search',across:'map',sound:'sound',facing:'turn'}
   panel.innerHTML = `
