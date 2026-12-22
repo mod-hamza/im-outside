@@ -1,4 +1,4 @@
-import { CanvasTexture, Group, MeshBasicMaterial, Sprite, SpriteMaterial, SRGBColorSpace } from 'three'
+import { CanvasTexture, Group, MeshBasicMaterial, type Material, Sprite, SpriteMaterial, SRGBColorSpace } from 'three'
 import type { District } from '../shared'
 import { Shapes, cream, ink, mint, orange, sun, tau, paint } from './shapes'
 
@@ -48,12 +48,35 @@ function stall(s:Shapes, color:number) {
   }
 }
 
-function bicycle(s:Shapes) {
-  for (const x of [-.426,.426]) {
-    s.ring(ink,x,1.366,0,.735)
-    s.ring(cream,x,1.366,0,.607)
-    for (let i=0;i<4;i++) s.box(cream,x,1.366,0,.611,.022,.021,0,0,i*tau/8)
+const system = typeof matchMedia==='function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
+
+/** A part that turns about its own hub, posed just before it is drawn. The view needs no list of moving signs. */
+function spinner(parent:Group, material:Material, x:number,y:number,z:number, pose:(seconds:number) => number, build:(s:Shapes) => void) {
+  const part = new Shapes()
+  build(part)
+  const mesh = part.mesh(parent,x,y,z,0,material)
+  mesh.onBeforeRender = () => {
+    const calm = system?.matches || document.documentElement.dataset.motion==='reduce'
+    mesh.rotation.z = calm ? 0 : pose(performance.now()/1000)
+    mesh.updateMatrixWorld()
   }
+}
+
+// Chunky 3 × 5 digits, readable from both sides of a post.
+const digits:Record<string,string> = {
+  1:'.X.XX..X..X.XXX',2:'XXX..XXXXX..XXX',3:'XXX..X.XX..XXXX',4:'X.XX.XXXX..X..X',5:'XXXX..XXX..XXXX',
+  6:'XXXX..XXXX.XXXX',7:'XXX..X.X..X..X.',8:'XXXX.XXXXX.XXXX',9:'XXXX.XXXX..XXXX',0:'XXXX.XX.XX.XXXX'
+}
+function numeral(s:Shapes, digit:string, y:number) {
+  s.box(ink,0,y,0,1.17,1.41,.15)
+  s.box(sun,0,y,0,1.05,1.29,.18)
+  for (const face of [-1,1]) [...digits[digit]].forEach((on,i) => {
+    if (on==='X') s.box(ink,face*(i%3-1)*.23,y+(2-Math.floor(i/3))*.21,face*.1,.235,.215,.05)
+  })
+}
+
+function bicycle(s:Shapes) {
+  for (const x of [-.426,.426]) s.ring(ink,x,1.366,0,.735)
   s.box(orange,0,1.366,.022,.843,.066,.048)
   s.box(orange,.309,1.643,0,.068,.684,.061,0,0,.354)
   s.box(orange,-.28,1.538,.024,.061,.427,.043,0,0,-.635)
@@ -97,11 +120,15 @@ export function landmark(parent:Group, sign:District['signs'][number], mapId:str
         tank(s)
         height=2.792
       } else {
+        s.box(ink,0,2.048,0,1.55,.79,.17)
         s.box(0x3877af,0,2.048,0,1.47,.709,.197)
         for (const dx of [-1,1]) {
-          s.ball(sky,0,2.054,dx*.109,.799,.452,.097)
-          s.cone(sky,.452,2.054,dx*.11,.389,.398,0,front)
-          s.ball(ink,-.24,2.09,dx*.167,.088)
+          for (let i=-2;i<=2;i++) s.box(0x285f94,0,2.048+i*.145,dx*.1,1.45,.03,.02)
+          s.ball(orange,-.06,2.054,dx*.109,.86,.49,.097)
+          s.cone(orange,.43,2.054,dx*.11,.43,.4,0,front)
+          s.box(cream,.02,2.054,dx*.15,.05,.3,.03)
+          s.ball(cream,-.29,2.1,dx*.15,.15,.15,.06)
+          s.ball(ink,-.3,2.1,dx*.185,.08)
         }
         height=2.706
       }
@@ -143,8 +170,8 @@ export function landmark(parent:Group, sign:District['signs'][number], mapId:str
       if (icon==='clock') {
         s.drum(ink,0,1.951,0,.941,.227,front)
         s.drum(cream,0,1.951,0,.804,.25,front)
-        s.box(ink,0,2.087,0,.069,.334,.291)
-        s.box(ink,.093,1.896,0,.25,.069,.282,0,0,-.531)
+        s.box(orange,.093,1.92,0,.25,.075,.282,0,0,-.3)
+        for (let i=0;i<4;i++) s.box(ink,Math.sin(i*front)*.33,1.951+Math.cos(i*front)*.33,0,.06,.06,.27)
         height=2.762
       } else height=1.858
       break
@@ -164,28 +191,31 @@ export function landmark(parent:Group, sign:District['signs'][number], mapId:str
     case 'fan':
       arch(s,0x467bc3)
       if (icon==='bell') {
-        s.cone(sun,0,1.056,0,.721,1.107)
-        s.drum(0xf88026,0,.611,0,.816,.16)
+        s.drum(ink,0,1.5,0,.11,.3)
+        s.ball(sun,0,1.2,0,.6,.56)
+        s.drum(sun,0,1,0,.6,.4)
+        s.drum(sun,0,.76,0,.74,.16)
+        s.drum(0xf88026,0,.64,0,.9,.11)
         s.ball(ink,0,.499,0,.255)
       } else {
         s.ring(ink,0,.959,0,1.214)
-        for (let i=0;i<3;i++) {
-          const angle=tau*i/3
-          s.ball(sky,.301*Math.cos(angle),.959+.301*Math.sin(angle),0,.481,.238,.251,angle)
-        }
         s.drum(ink,0,.959,0,.218,.34,front)
       }
       height=2.057
       accent='#73e1ff'
       break
     case 'suitcase':
-      s.box(ink,0,1.352,0,.48,.492,.142)
-      s.box(red,0,.842,0,1.354,.976,.627)
+      // An open handle, corner caps and two latches, so it never reads as a wrapped present.
+      for (const side of [-1,1]) s.box(ink,.25*side,1.46,0,.1,.34,.14)
+      s.box(ink,0,1.6,0,.6,.11,.16)
+      s.box(0xa8432f,0,.842,0,1.62,1.02,.56)
+      s.box(0x6f2b2c,0,.95,0,1.64,.06,.58)
       for (const side of [-1,1]) {
-        s.box(cream,.411*side,.842,0,.155,.992,.653)
-        s.ball(ink,.411*side,.247,0,.271)
+        for (const y of [.4,1.28]) s.box(cream,.72*side,y,0,.24,.2,.6)
+        s.box(sun,.4*side,.95,0,.17,.22,.62)
+        s.ball(ink,.55*side,.25,0,.22)
       }
-      height=1.96
+      height=2.05
       break
     case 'news':
       stall(s,0x456e97)
@@ -202,6 +232,10 @@ export function landmark(parent:Group, sign:District['signs'][number], mapId:str
         s.box(cream,(i-1.5)*.429,.899,0,.065,.957,.064,0,0,angle)
       }
       height=2.037
+      if (/\d/.test(label)) {
+        numeral(s,/\d/.exec(label)![0],2.5)
+        height=3.5
+      }
   }
   const steam = ['clock','cart','tank','fish'].includes(icon) ? [0,1,2].map(() => {
     const puff = new Shapes()
@@ -212,6 +246,14 @@ export function landmark(parent:Group, sign:District['signs'][number], mapId:str
   const material = paint.clone()
   material.transparent=true
   s.mesh(site,0,0,0,0,material)
+  if (icon==='bike') for (const x of [-.426,.426]) spinner(site,material,x,1.366,0,t => -t*2.6,w => {
+    w.ring(cream,0,0,0,.607)
+    for (let i=0;i<4;i++) w.box(i ? cream : orange,0,0,0,.611,.03,.03,0,0,i*tau/8)
+  })
+  if (icon==='fan') spinner(site,material,0,.959,0,t => -t*4,w => {
+    for (let i=0;i<3;i++) w.ball(sky,.301*Math.cos(tau*i/3),.301*Math.sin(tau*i/3),0,.481,.238,.251,tau*i/3)
+  })
+  if (icon==='clock') spinner(site,material,0,1.951,0,t => -Math.floor(t)*tau/12,w => w.box(ink,0,.14,0,.069,.334,.291))
   const badge = board(site,label,height,accent)
   return { site, material, badge, sign, steam }
 }
