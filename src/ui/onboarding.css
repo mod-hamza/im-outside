@@ -1,0 +1,70 @@
+#game .field #hint.firstWalk{
+  position:fixed;left:50%;top:max(84px,11dvh);bottom:auto;
+  display:grid;gap:12px;width:min(430px,calc(100vw - 24px));padding:16px 19px 18px;
+  background:linear-gradient(120deg,#31305b,#171830 72%);color:var(--paper);
+  border:3px solid var(--ink);border-radius:18px;
+  box-shadow:inset 0 0 0 2px #827ea4,0 5px #111026,0 10px 28px #13112554;
+  text-align:left;font-size:15px;line-height:1.25;overflow:hidden;pointer-events:none;
+}
+.firstWalk .mission{display:flex;align-items:center;gap:15px}
+.firstWalk .mission strong{display:block;color:var(--gold);font-size:28px;letter-spacing:-.04em;font-weight:950}
+.firstWalk .courier{
+  width:61px;height:61px;flex:none;background:linear-gradient(#ffc469,#ff7c52);
+  overflow:hidden;border:2px solid var(--paper);border-radius:50%;box-shadow:0 3px var(--ink)
+}
+#game .firstWalk .courier canvas{position:static;width:100%;height:100%;image-rendering:pixelated}
+.firstWalk .tools{display:grid;grid-template-columns:1fr 1.2fr 1.1fr;gap:6px;
+  border-block:2px dashed #777497;padding-block:12px}
+.firstWalk .tools>span{display:flex;align-items:center;gap:8px;font-size:12px;color:#dad9ef}
+.firstWalk .tools strong{display:block;color:var(--paper);font-size:16px;font-weight:850}
+#game .firstWalk .tools svg{font-size:23px;color:var(--gold)}
+#game .firstWalk .tools>span:nth-child(2) svg{color:#ffa880}
+#game .firstWalk .tools>span:last-child svg{color:var(--mint)}
+.firstWalk .moveHelp{display:flex;justify-content:center;align-items:center;gap:7px}
+.firstWalk .moveHelp i:empty:not(.touchDot){width:6px;height:6px;border-radius:50%;background:#908caf;margin-inline:4px}
+#game .firstWalk .moveHelp svg{color:var(--mint)}
+@media(prefers-reduced-motion:no-preference){
+  [data-motion=normal] .firstWalk:after{content:'';position:absolute;bottom:0;left:0;width:100%;height:4px;
+    background:var(--mint);transform-origin:left;animation:walkTime 5s linear forwards}
+  [data-motion=normal] .firstWalk .tools svg{animation:walkTip .6s ease-in-out 1 .7s}
+  [data-motion=normal] .firstWalk .tools>span:nth-child(2) svg{animation-delay:1.7s}
+  [data-motion=normal] .firstWalk .tools>span:last-child svg{animation-delay:2.7s}
+  @keyframes walkTime{to{transform:scaleX(0)}}
+  @keyframes walkTip{50%{transform:translateY(-3px) scale(1.22)}}
+}
+@media(max-width:800px) and (orientation:portrait){
+  #game .field #hint.firstWalk{top:max(72px,calc(65px + env(safe-area-inset-top)));padding:12px 13px 15px;gap:10px;font-size:14px}
+  .firstWalk .mission strong{font-size:24px}
+  .firstWalk .courier{width:52px;height:52px}
+  .firstWalk .tools{padding-block:9px}
+  .firstWalk .tools>span{font-size:11px;gap:5px}
+  .firstWalk .tools strong{font-size:14px}
+  #game .firstWalk .tools svg{font-size:18px}
+  #game:has(.firstWalk) #orbit{top:41%}
+}
+@media(max-width:359px){
+  #game .field #hint.firstWalk{font-size:12px;gap:7px;padding-inline:9px}
+  .firstWalk .mission{gap:9px}
+  .firstWalk .mission strong{font-size:21px}
+  #game .firstWalk .tools svg{font-size:15px}
+  .firstWalk .tools>span{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:600px){
+  #game .field #hint.firstWalk{top:74px;width:min(630px,calc(100vw - 120px));padding:8px 12px 12px;
+    gap:5px 14px;grid-template-columns:auto 1fr;font-size:12px}
+  .firstWalk .mission{grid-row:1/3;gap:7px}
+  .firstWalk .mission strong{font-size:20px}
+  .firstWalk .courier{width:40px;height:40px}
+  .firstWalk .tools{border:none;padding:0}
+  .firstWalk .tools>span{font-size:10px;gap:4px}
+  .firstWalk .tools strong{font-size:13px}
+  #game .firstWalk .tools svg{font-size:16px}
+  .firstWalk .moveHelp{font-size:11px;gap:5px}
+  #game .firstWalk .moveHelp b{font-size:12px}
+}
+/* Keep the twin signs readable beside the first instruction on wide streets. */
+@media(min-width:1200px) and (min-height:601px){
+  #game.spatial .field #hint.firstWalk{
+    top:max(104px,14dvh);left:auto;right:76px;transform:none;width:clamp(350px,28vw,430px)
+  }
+}
