@@ -193,7 +193,7 @@ function takePhoto(){
   const stop=s.order.map.stops.find(p=>p.id===s.stop)!
   photo.setAttribute('role','img')
   photo.setAttribute('aria-label','Rider beside '+stop.facts.above)
-  commit({action:'call',ask:'above'},false,true)
+  commit({action:'call',ask:'above'},false,'photo')
   if(engine.state.phase==='lost')return
   const clue=clues.at(-1)!
   clue.picture=photo
@@ -256,7 +256,7 @@ function modal(title:string, html=''){
 }
 button('close').onclick=close
 sheet.oncancel=e=>{e.preventDefault();close()}
-function option(label:string, fn:()=>void, style=''){
+function option(label:string, fn:(e:MouseEvent)=>void, style=''){
   const item=document.createElement('button')
   item.className=style
   item.textContent=label
@@ -556,7 +556,7 @@ button('receipt').onclick=()=>{
 }
 // Let the player read the answer in the same paused flow. Only the paid
 // question changes the clock. Opening this card or the receipt never charges.
-function showClue(ask:Slot, answer:string){
+function showClue(ask:Slot, answer:string, tap?:Point){
   const s=engine.state
   modal('New clue',`
     <div class="asked">${icon(questionIcons[ask])}${questions[ask]}</div>
@@ -565,13 +565,20 @@ function showClue(ask:Slot, answer:string){
   const reply=el('answer')
   reply.querySelector('p')!.textContent=answer
   reply.prepend(ask==='above'?badge(s.order.map,s.stop):portrait())
-  const back=option('Back to the street',close,'gold')
+  // On short screens Back can appear directly beneath the finger that asked.
+  const shown=performance.now()
+  const back=option('Back to the street',e=>{
+    if(tap && e.isTrusted && e.detail && performance.now()-shown<400 &&
+      Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<24)return
+    close()
+  },'gold')
+  back.onkeydown=e=>{if(e.key==='Enter' && e.repeat)e.preventDefault()}
   back.id='resumeClue'
   back.setAttribute('aria-describedby','answer')
   if(!s.target && s.mode!=='daily')option('Guide rider',()=>call('guide'))
   back.focus({preventScroll:true})
 }
-function commit(decision:Decision, live:boolean, photo=false){
+function commit(decision:Decision, live:boolean, source?:'photo'|Point){
   const s=engine.state
   close()
   if(phase!=='street'||s.target) return
@@ -599,7 +606,7 @@ function commit(decision:Decision, live:boolean, photo=false){
   say(answer,(ask?'New clue':'Rider')+(live?' · Live':' · −2 s'))
   update()
   if(s.phase==='lost')finish()
-  else if(ask && !photo)showClue(ask,answer)
+  else if(ask && source!=='photo')showClue(ask,answer,source)
 }
 function call(focus:Parameters<typeof openRadio>[5]){
   const s=engine.state

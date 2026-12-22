@@ -8,7 +8,7 @@ import { createServer } from 'vite'
 import { speakers, sprint, guide } from './sprint.mjs'
 import { depth, skip, unavailable } from './depth.mjs'
 import { keyboard, touch, mouse, photo, loss, daily, allOrders, streets, all3d, layouts } from './game.mjs'
-import { clues, transport, staleReply, microphone, delayedGrant, timeout, denied } from './radio.mjs'
+import { clueDismissal, clues, transport, staleReply, microphone, delayedGrant, timeout, denied } from './radio.mjs'
 
 const [, , mode = 'node', name = 'chromium', ...selected] = process.argv
 if (!['node', 'vite'].includes(mode) || !['chromium', 'firefox', 'webkit'].includes(name)) {
@@ -16,7 +16,7 @@ if (!['node', 'vite'].includes(mode) || !['chromium', 'firefox', 'webkit'].inclu
 }
 const cases = [
   depth, skip, unavailable, keyboard, touch, mouse, photo, loss, daily, allOrders, streets, layouts,
-  speakers, sprint, guide, clues, transport, timeout, staleReply, denied, delayedGrant, microphone,
+  speakers, sprint, guide, clues, clueDismissal, transport, timeout, staleReply, denied, delayedGrant, microphone,
 ]
 if (selected.includes('all3d')) {
   if (name !== 'chromium') throw Error('The all3d sweep requires Chromium with WebGL2')
@@ -80,7 +80,7 @@ try {
   console.log(mode, name, browser.version())
   const phone = { hasTouch: true, viewport: { width: 390, height: 844 } }
   const options = {
-    sprint: phone, clues: phone, guide: phone, depth: phone, touch: phone,
+    sprint: phone, clues: phone, clueDismissal: phone, guide: phone, depth: phone, touch: phone,
     daily: { timezoneId: 'America/Los_Angeles' },
     allOrders: { timezoneId: 'Asia/Dubai' },
     all3d: { ...phone, timezoneId: 'Asia/Dubai' },

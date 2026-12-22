@@ -196,6 +196,40 @@ export async function microphone(page) {
 }
 
 
+export async function clueDismissal(page) {
+  await page.setViewportSize({ width: 640, height: 360 })
+  await timed(page)
+  await page.click('#start')
+  const back = page.locator('#resumeClue')
+  await page.keyboard.press('q')
+  await page.locator('[data-ask=above]').focus()
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await expect(back).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(back).toBeHidden()
+
+  for (const slot of ['sound', 'facing']) {
+    await page.tap('#call')
+    const b = await page.locator('[data-ask=' + slot + ']').boundingBox()
+    const x = Math.round(b.x + b.width / 2), y = Math.round(b.y + b.height / 2)
+    await page.touchscreen.tap(x, y)
+    // Both buttons overlap the replacement card's exit at this size.
+    expect(await page.evaluate(([x,y]) => document.elementFromPoint(x,y)?.id, [x,y])).toBe('resumeClue')
+    await page.clock.fastForward(100)
+    await page.touchscreen.tap(x + 2, y)
+    await expect(back).toBeVisible()
+    if (slot === 'sound') {
+      await page.clock.fastForward(400)
+      await page.touchscreen.tap(x, y)
+    } else await back.evaluate(button => button.click())
+    await expect(back).toBeHidden()
+  }
+  await expect(page.locator('#heat')).toHaveText('39 s')
+  await expect(page.locator('#limits')).toContainText('3 calls')
+}
+
 // The Bazaar is the first place where the destinations can look like clues.
 // Revisit that screen with no sound and verify the answer survives the return.
 export async function clues(page) {
