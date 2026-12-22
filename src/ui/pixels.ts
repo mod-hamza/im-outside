@@ -30,6 +30,8 @@ export function logo() {
 
 const icons: Record<string,string> = {
   full:'M1 1h6v2H3v4H1zM9 1h6v6h-2V3H9zM1 9h2v4h4v2H1zM13 9h2v6H9v-2h4z',
+  camera:'M0 4h4V2h8v2h4v10H0zM5 6h6v6H5zM6 7h4v4H6z',
+  up:'M7 1h2v2h2v2h2v2h2v2h-4V7H9v8H7V7H5v2H1V7h2V5h2V3h2z',
   play:'M4 1h2v2h3v2h3v2h3v2h-3v2H9v2H6v2H4z',
   pause:'M3 2h4v12H3zM9 2h4v12H9z',
   close:'M2 2h3v2h2v2h2V4h2V2h3v3h-2v2h-2v2h2v2h2v3h-3v-2H9v-2H7v2H5v2H2v-3h2V9h2V7H4V5H2z',

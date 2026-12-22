@@ -1,5 +1,7 @@
 import './style.css'
 import './ui/street.css'
+import './ui/visual.css'
+import { portrait } from './art/selfie'
 import type { DepthView } from './depth'
 import { createTitle } from './title'
 import { createEngine } from './engine'
@@ -171,9 +173,12 @@ document.addEventListener('fullscreenchange',()=>{
   if(sheet.open && el('switchFull'))text('switchFull',fullLabel())
 })
 
+button('snap').prepend(portrait())
+button('snap').onclick=()=>takePhoto()
 function takePhoto(){
   const s=engine.state
   if(s.target || s.phase==='lost' || s.phase==='won')return
+  if(s.mode==='daily' && s.calls)return say('Daily call used. Follow your clue or listen for the horn.')
   const photo=document.createElement('canvas')
   if(!selfie(photo,s))return
   const stop=s.order.map.stops.find(p=>p.id===s.stop)!
@@ -185,7 +190,7 @@ function takePhoto(){
   clue.picture=photo
   modal('Rider photo')
   panel.append(photo)
-  panel.insertAdjacentHTML('beforeend',`<p>${stop.facts.above}. Saved in Clues.</p>`)
+  panel.insertAdjacentHTML('beforeend',`<p class="caption">${stop.facts.above}</p>`)
   option('Back to the street',close,'gold')
 }
 
@@ -313,10 +318,14 @@ function pause(){
 button('pause').onclick=pause
 button('back').onclick=showMenu
 button('help').onclick=()=>{
-  modal('Find your rider',`<p>You’re wearing mint. The orange pin marks the wall, not the rider. Walk with WASD, arrows or a tap. Hold Shift or tap Run to speed up. Hold an edge to keep moving. Rotate the 3D street with Z and X or the curved arrows.</p>
-  <p>Honk (H) through walls. Ask about a sign (Q) or guide the scooter (G) one turn at a time. Enter opens typing. Use V for voice when connected.</p>
-  <p>Each successful call costs 2 seconds. Meet the stopped scooter on the same curb. Inspect (E) reads nearby signs. Escape pauses.</p>
-  <p>Earn stamps for delivery, beating par and using at most one call without inspecting an empty curb.</p>`)
+  modal('Find your rider',`<div class="how">
+    <div>${icon('horn')}<strong>Listen</strong>Honk through walls</div>
+    <div>${icon('camera')}<strong>Match</strong>Photo to landmark</div>
+    <div>${icon('turn')}<strong>Guide</strong>Move the scooter</div>
+    <div>${icon('scooter')}<strong>Meet</strong>Same curb</div>
+  </div><p>Walk with WASD, arrows or a tap. Hold Shift or tap Run. Rotate with Z and X.</p>
+  <small>H · Honk &nbsp;  Q · Call &nbsp;  G · Guide &nbsp;  E · Inspect</small>
+  <small>Enter · Type &nbsp;  V · Voice &nbsp;  Esc · Pause</small>`)
   option('Find my food',()=>begin(intro),'gold')
 }
 function sideStreets(){
@@ -397,7 +406,10 @@ function begin(order:Order, mode:Mode='quick', date='', level=false){
   const street=generatedOrders.indexOf(order)+1
   text('mode',street?'Street '+street:chapter?'Level '+(orders.indexOf(order)+1):mode==='daily'?'Daily · '+day:'Quick search')
   text('district',order.map.name)
-  text('hint',matchMedia('(pointer: coarse)').matches?'Tap to walk · Run for speed':'WASD / arrows · Hold Shift to run')
+  game.classList.toggle('lesson',order===intro && !progress.stamps(intro))
+  el('hint').innerHTML=matchMedia('(pointer: coarse)').matches?
+    `<i class="touchDot"></i> Tap to walk <b>${icon('run')} Run</b>`:
+    `<b class="arrows">← ↑ ↓ →</b> Walk <b>Shift</b> ${icon('run')} Run`
   button('receipt').textContent='Clues'
   button('receipt').insertAdjacentHTML('afterbegin',icon('receipt'))
   text('share','Copy result')
@@ -426,6 +438,7 @@ button('share').onclick=async()=>{
 const callCount = (n:number)=>n+(n===1?' call':' calls')
 function finish(){
   phase='result'
+  el('you').hidden=true
   scooter(null)
   el('orbit').hidden=true
   release()
@@ -452,9 +465,9 @@ function finish(){
   }
   text('outcome',won?'Delivered hot!':'Food got cold')
   text('medal','★'.repeat(score.stamps)+'☆'.repeat(3-score.stamps)+' · '+elapsed+' · '+callCount(s.calls))
-  text('stats',Number(apart.toFixed(1))+' tiles apart. '+walk+' to walk to the original curb. You walked '+s.walked.toFixed(1)+'.')
+  text('stats',Number(apart.toFixed(1))+' tiles apart · '+walk+' to walk · You walked '+s.walked.toFixed(1))
   text('best',best?(improved?'New best':'Best')+' · '+(best.tenths/10).toFixed(1)+' s · '+(best.live?'Live':'Local'):'Closest gap · '+nearest.toFixed(1)+' tiles')
-  text('advice',unlock?'Unlocked '+unlock.name+'! Pick it in Levels. '+score.missing.join(' '):score.missing.join(' ') || 'All three stamps! Can you beat your time?')
+  text('advice',unlock?'Unlocked '+unlock.name+'! Pick it in Levels. '+score.missing.join(' '):score.missing.join(' ') || 'Perfect delivery!')
   shareText=`I'm Outside · ${day || (street?'Street '+street+' · ':'')+s.order.map.name} · ${won?'Delivered':'Cold'} · ${elapsed} · ${score.stamps}/3 stamps`
   button('retry').focus({preventScroll:true})
 }
@@ -537,6 +550,11 @@ function update(){
   el('timer').classList.toggle('cold',time<=10)
   el('bar').firstElementChild!.setAttribute('style','width:'+Math.round(time*100/(daily?40:45))+'%')
   text('limits',daily?`Calls ${1-s.calls}/1 · Horns ${1-s.horns}/1`:`${callCount(s.calls)} · ${s.cooldown?'Horn in '+Math.ceil(s.cooldown)+' s':'Horn ready'}`)
+  const canSnap=!s.target && (!daily || !s.calls)
+  button('snap').disabled=!canSnap
+  const cue=s.phase!=='ready'||s.calls?'':s.horns?'snap':'horn'
+  if(game.dataset.cue!==cue)game.dataset.cue=cue
+  el('you').hidden=canvas!==spatial||s.phase!=='ready'
   text('status',link.live?'Live radio':'Local radio')
   el('hint').hidden=s.phase!=='ready'||!!s.horns
 }
@@ -630,7 +648,7 @@ function frame(ms:number){
       }
       if([10,5].some(t=>before>t&&s.remaining<=t))play('warn')
       if(Math.ceil(s.remaining)!==Math.ceil(before)||Math.ceil(horns)!==Math.ceil(s.cooldown)||target!==s.target)update()
-      if(s.phase!=='ready'&&!el('hint').hidden)el('hint').hidden=true
+      if(s.phase!=='ready'&&(!el('hint').hidden||!el('you').hidden))update()
       if(ms>tipUntil&&!el('tap').hidden)el('tap').hidden=true
       if(s.phase==='won'||s.phase==='lost')finish()
     }
