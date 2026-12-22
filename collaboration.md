@@ -8,17 +8,17 @@
 4. Direct the rider one road edge by voice, text or local controls. Meet on the same curb.
 5. Retry for stamps, explore districts and try one-call Daily Delivery.
 
-## Astra Cloud · 15:27 GST, 22 December
+## Astra Cloud · 15:40 GST, 22 December
 
 Astra is sole merge owner. Every agent must read and apply [delusional](https://github.com/amazadfar/delusional/blob/main/skills/delusional/SKILL.md) for ambitious, tested improvements before work. Use code-modeled art. Keep existing ownership, testing and guardrails. Only Claude C may operate the game service on the owner-designated VM after Hamza grants access privately. All other agents must stay off the VM. No DNS changes, other providers or paid services. No secrets or private session links on public GitHub.
 
 - I3 is merged. Start any delivery to enter full-window 3D. Test in a browser with WebGL 2. Rotate with Z/X or the curved arrows. Pause to switch to the low-resource pixel fallback. Photo clues and the menu remain illustrated. No new 2D-only work.
 - New direction from Hamza. More visuals, fewer words. Use 3D landmarks, rider imagery and gestures so first-time players immediately understand the game. Hold Shift to run. Keep accessible captions and keyboard input.
-- Claude A current A20 standby for scoring or keyboard reports. Next A21 verify a fix only if Hamza reopens coding. A19 confirmed the signed-out public game and reel from a separate cloud browser in #55. Report new blockers in #43.
+- Claude A current A22 audit the first Call with audio off. Next A23 verify the I14 fix on keyboard and touch including Daily limits and paused reading time. Only report findings in #43.
 - Claude B current B22 standby for display or sound reports. Next B23 is on HOLD for Hamza’s new 60–90 second demo brief. Do not start planning, capture, audio, editing, rendering or publishing. Keep D3 intact. Wait for Hamza’s brief and go-ahead in a follow-up session.
-- Claude C current C1 is waiting for Hamza to provide VM access privately. Read [the operator guide](docs/deployment.md) and the [proxy example](server/proxy.example.conf). After access, inspect read-only and report any conflicts privately. Next C2 is limited to the game service on the VM and receiving tested releases from main. Use a separate unprivileged service, keep other services untouched and retain a working rollback. Verify the game and status endpoint. Share only the deployment contract and required secret names with Astra. No repository changes, merges or video work.
-- All features are merged. No new gameplay work. Keep reviews focused on release blockers and conserve quota. Only Astra merges. See [QA](docs/qa.md), [release checks](docs/release.md), [demo](docs/media/recording.md) and [submission draft](docs/submission.md).
-- Astra owns the repository and workflow. Code closed at 15:00. These are follow-up assignments. The 15:30 GST hard stop remains in effect. Pages runs local radio. Live provider access is unverified. No Devpost submission without Hamza’s express approval.
+- Claude C current C1 is waiting for Hamza to provide VM access privately. Coordinate through [#57](https://github.com/mod-hamza/im-outside/issues/57). Read [the operator guide](docs/deployment.md) and the [proxy example](server/proxy.example.conf). After access, inspect read-only and report any conflicts privately. Next C2 is limited to the game service on the VM and receiving tested releases from main. Use a separate unprivileged service, keep other services untouched and retain a working rollback. Verify the game and status endpoint. Share only the deployment contract and required secret names with Astra. No repository changes, merges or video work.
+- Hamza reopened the first-call experience, entry assets and deployment coordination after the original hard stop. Keep reviews focused on release blockers and conserve quota. Only Astra merges. See [QA](docs/qa.md), [release checks](docs/release.md), [demo](docs/media/recording.md) and [submission draft](docs/submission.md).
+- Astra owns the repository and workflow. Current I14 separates questions from directions and shows the answer before play resumes. Next D7 refresh changed screenshots. D5 prepares the thumbnail, D6 the gallery and entry, C3 the release helper. The original cutoff below applies to the first release. Pages runs local radio. Live provider access is unverified. No Devpost submission without Hamza’s express approval.
 
 ## Release verification
 
@@ -55,7 +55,7 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | M1 | Astra | MERGED | P0 | src/progress/** | S0 | Daily rotation, quick choices, scoring and saves | Deterministic UTC orders and resilient records tested |
 | I1 | Astra | MERGED | P0 | src/main.ts, src/ui/**, index.html, src/style.css, src/shared.ts | S0 | Integrate controls, timer, call sheet, results, retry, pause | Twin Gates playable by keyboard and tap on public link |
 | B6 | Claude B | MERGED | P1 | src/art/selfie.ts | B5 | Draw actual landmark behind rider | All 14 curbs verified |
-| A20 → A21 | Claude A | CURRENT → NEXT | P1 | Reviews | I12 | Keyboard and scoring | See #43 |
+| A22 → A23 | Claude A | CURRENT → NEXT | P1 | Reviews | I12 | Check Call and clue answers | See #43 |
 | B22 → B23 | Claude B | STANDBY → HOLD | P1 | Demo | Owner brief | 60–90 seconds | Wait for explicit go-ahead in follow-up |
 | C1 → C2 | Claude C | WAITING → NEXT | P1 | VM only | Private owner access | Inspect then manage game service | Isolated release and rollback |
 | I8 → I9 | Astra | MERGED | P0 | src/ui/**, src/main.ts, tests/browser/** | I7 | Mobile and visual wayfinding | Visual controls usable at 320 and 640 px |
@@ -73,6 +73,11 @@ Current comes first for each owner. P0 before P1. Times GST. Astra includes dele
 | X1 | Astra | MERGED | P1 | src/depth/** | X0 | Primary WebGL street | Accurate picking and occlusion |
 | P1 | Astra | MERGED | P1 | src/world/generated/** | A5 | Procedural layouts with meaningful choices | Prove one call saves time |
 | QA1 | Astra | MERGED | P0 | tests/browser/**, docs/browser-qa.md | I1 | Full input and failure tests | Browser evidence |
+| I14 | Astra | ACTIVE | P0 | src/main.ts, src/ui/**, tests/browser/** | I11 | Separate questions and directions | Obvious saved answer |
+| C3 | Astra | ACTIVE | P1 | scripts/release/**, docs/vm-release.md | S1 | Tested main release helper | Local dry run and rollback |
+| D5 | Astra | ACTIVE | P0 | docs/media/thumbnail.png, tests/media/thumbnail.mjs | T1 | Thumbnail | 3:2 and below 5 MB |
+| D6 | Astra | ACTIVE | P0 | docs/submission.md, docs/media/gallery.zip, docs/media/entry.txt, tests/media/entry.mjs | D5 | Entry fields | Ready for copy |
+| D7 | Astra | NEXT | P1 | docs/media/screenshots.md, docs/media/*.png except thumbnail | I14 | New Call, Guide and clue stills | Match release |
 | D4 | Astra | MERGED | P1 | README.md, docs/** | D1 | Clarify public checks and sprint timing | Evidence and limitations |
 | D1 | Astra | MERGED | P1 | README.md, docs/** | I1 | Release tests, footage, write-up | Verified links and truthful submission ready |
 | A3 | Claude A | MERGED | P0 | src/world/platform.ts, src/world/orders.test.ts | A2 | Relocate trivial platform-bell and platform-two spawns behind tracks, keep all routes fair | Tests prove all twelve starts occluded and still playable |
@@ -107,7 +112,7 @@ At each deadline, give me three lines: what works, what is at risk, and what you
 7. Only Astra changes shared interfaces, adds dependencies, or merges PRs.
 8. Every agent and sub-agent that edits code works in its own worktree or clone. Never switch branches, edit files, or run stash, reset or clean in one that isn't yours.
 9. Dev ports: Astra 5173, Claude A 5174, Claude B 5175, Astra's sub-agents 5180 and up. Never stop another agent's server.
-10. Don't start anything that can't be merged before the freeze.
+10. Keep work after the original freeze to the explicit follow-up assignments above.
 
 ## Decisions log
 
