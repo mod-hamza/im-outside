@@ -14,8 +14,12 @@ const CALL_COST = 2
 const HORN_WAIT = 5
 const TINY = 1e-9
 
-// Snaps rounding residue so clocks reach exactly zero.
-const spend = (left:number,by:number) => left-by < TINY ? 0 : left-by
+// Keep whole-second boundaries exact for the HUD, audible warnings and expiry.
+// A tiny positive residue would make Math.ceil display an extra second.
+function spend(left:number, by:number) {
+  const next = left-by, whole = Math.round(next)
+  return Math.max(0, Math.abs(next-whole) < TINY ? whole : next)
+}
 
 export function createEngine(order:Order,mode:Mode):Engine {
   const {grid,stops,signs} = order.map

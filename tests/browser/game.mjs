@@ -180,6 +180,22 @@ export async function loss(page) {
   await expect(page.locator('#medal')).toHaveText(/☆☆☆.*45\.0 s/i)
   await page.click('#retry')
   await heat(page, 45)
+
+  // Exact seconds must agree across the HUD, screen reader and final call.
+  await page.keyboard.down('ArrowLeft')
+  await advance(page, 1000)
+  await page.keyboard.up('ArrowLeft')
+  await advance(page, 34_000)
+  await heat(page, 10)
+  await expect(page.locator('#live')).toHaveText('10 seconds left')
+  await advance(page, 5000)
+  await heat(page, 5)
+  await expect(page.locator('#live')).toHaveText('5 seconds left')
+  await advance(page, 3000)
+  await heat(page, 2)
+  await page.click('#snap')
+  await expect(page.locator('#live')).toContainText('Food got cold. 0 of 3 stamps')
+  await expect(page.locator('#sheet')).not.toBeVisible()
 }
 
 async function startDaily(page) {
