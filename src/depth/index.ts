@@ -146,7 +146,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       const hide = clamp((front+.4)*2)*clamp((1.23-cross)*4)
       site.visible=!reveal
       material.uniforms.fade.value = 1-.84*hide
-      badge.visible=!reveal && (hide<.7 || front<1.32)
+      badge.visible=!reveal && (hide<.7 || front<.56)
       for (let i=0;i<steam.length;i++) {
         const {mesh,mist}=steam[i]
         const phase=((calm ? 0 : ms/1280)+i/3)%1
