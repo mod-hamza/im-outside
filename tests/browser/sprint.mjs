@@ -192,4 +192,14 @@ export async function guide(page) {
   await expect(page.locator('#message')).toContainText(/daily call used/i)
   await expect(page.locator('#heat')).toHaveText('38 s')
   await expect(page.locator('#limits')).toHaveText(/calls 0\/1.*horns 1\/1/i)
+  await page.click('#horn')
+  await page.click('#horn')
+  await expect(page.locator('#message')).toHaveText('One horn per Daily Delivery.')
+  if (await page.locator('#depth').isVisible()) {
+    await page.tap('#cw')
+    await expect(page.locator('#message')).toHaveText('View rotated.')
+  }
+  await page.click('#guide')
+  await expect(page.locator('#message')).toHaveText('Daily call used. Check Clues.')
+  await expect(page.locator('#heat')).toHaveText('38 s')
 }
