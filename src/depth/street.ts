@@ -18,7 +18,7 @@ function shadows(root:Group, map:District) {
     }
   }
   for (const sign of map.signs) {
-    shade.box(ink, sign.x+(sign.icon==='fish' ? -.79 : .14),.017,sign.y+.153,1.726,.006,.934,0,-.125)
+    shade.box(ink, sign.x+(sign.icon==='fish' && map.id==='twin' ? -.79 : .14),.017,sign.y+.153,1.726,.006,.934,0,-.125)
   }
   const material=new MeshBasicMaterial({color:0x21183e,transparent:true,opacity:.29,depthWrite:false})
   shade.mesh(root,0,0,0,0,material).renderOrder=-1
@@ -41,14 +41,7 @@ function station(s: Shapes) {
       s.box(cream,x,1.707,border,.616,.058,.169)
     }
   }
-  for (const z of [11.333,16.667]) {
-    for (let x=5;x<=35;x++) {
-      if (x===24) continue
-      s.box(sun,x,.009,z,1,.014,.216)
-      for (const dx of [-.349,0,.349]) s.box(ink,x+dx,.016,z,.143,.011,.271,0,.69)
-    }
-  }
-  for (let i=0;i<14;i++) s.box(0xa65549,24,.012,11.691+i*.36,.879,.01,.038)
+
 }
 
 function lights(s:Shapes) {

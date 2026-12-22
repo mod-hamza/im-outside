@@ -13,6 +13,13 @@ export class Compass {
     return { x: x || 0, y: y || 0 }
   }
 
+  get yaw() { return this.turns*Math.PI/2 + .462 }
+
+  listener(offset: Point): Point {
+    const c=Math.cos(this.yaw), s=Math.sin(this.yaw)
+    return { x: c*offset.x-s*offset.y, y: s*offset.x+c*offset.y }
+  }
+
   side(caption: string) {
     const edges = ['top', 'right', 'bottom', 'left']
     return caption.replace(/(towards the )(top|right|bottom|left)\.$/,

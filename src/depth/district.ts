@@ -144,35 +144,51 @@ function wall(s: Shapes, x:number) {
   }
 }
 
-function station(parent:Group) {
+// Rail beds and bridges come directly from the same blocked cells that
+// govern sight and walking. A carriage is never allowed to span a bridge.
+function station(parent:Group, map:District) {
   const s = new Shapes()
-  for (const z of [12.774,15.224]) {
-    for (let x=5; x<36; x++) {
-      s.box(0x4c394a,x,-1.085,z,.264,.13,2.156)
-      for (const dz of [-.565,.565]) s.box(0xbdb5a5,x,-.975,z+dz,1,.119,.12)
-    }
-    for (let i=0; i<3; i++) {
-      const x=z<14 ? 7.55+i*6.36 : [13.95,20.26,27.82][i]
-      s.box(ink,x,-.752,z,6,.381,1.65)
-      s.box(cream,x,-.208,z,6.203,.87,1.75)
-      s.box(orange,x,-.36,z,6.218,.17,1.778)
-      s.box(0x265e86,x,.27,z,6.216,.161,1.777)
-      for (const dx of [-2.4,-1.2,0,1.2,2.4]) {
-        s.box(ink,x+dx,-.06,z,.855,.397,1.787)
-        s.box(0xb8d9d5,x+dx,.423,z,.697,.151,.753)
+  const row = map.grid[14]
+  for (const run of row.matchAll(/#+/g)) {
+    const left = run.index!, length=run[0].length
+    for (const z of [12.774,15.224]) {
+      for (let x=left; x<left+length; x++) {
+        s.box(0x4c394a,x,-1.085,z,.264,.13,2.156)
+        for (const dz of [-.565,.565]) s.box(0xbdb5a5,x,-.975,z+dz,1,.119,.12)
+      }
+      const count = Math.floor(length/5)
+      const width = 6*count<length ? 6 : 5
+      for (let i=0; i<count; i++) {
+        if (i===count-1 && (z<14 ? left>16 : left<16)) continue
+        const x=left-.5+width*(i+.5)
+        s.box(ink,x,-.752,z,width-.53,.381,1.65)
+        s.box(cream,x,-.208,z,width-.16,.87,1.75)
+        s.box(orange,x,-.36,z,width-.14,.17,1.778)
+        s.box(0x265e86,x,.27,z,width-.14,.161,1.777)
+        for (const f of [-.38,-.19,0,.19,.38]) {
+          s.box(ink,x+f*width,-.06,z,.785,.397,1.787)
+          s.box(0xb8d9d5,x+f*width,.423,z,.657,.151,.753)
+        }
       }
     }
   }
-  for (const x of [23.535,24.465]) {
-    s.box(ink,x,.254,14,.09,.084,5.01)
-    for (let z=12;z<=16;z++) s.box(orange,x,.107,z,.117,.369,.132)
-    s.box(ink,x,-.602,14,.086,1.182,5)
-  }
-  for (const z of [11.51,16.49]) {
-    for (let x=5;x<=35;x++) if (x!==24) {
-      s.box(ink,x,.19,z,1,.045,.062)
-      s.box(0xe69838,x,.101,z,.072,.273,.074)
+  for (let x=1;x<row.length-1;x++) {
+    if (row[x]==='#') {
+      for (const z of [11.51,16.49]) {
+        s.box(ink,x,.19,z,1,.045,.062)
+        s.box(0xe69838,x,.101,z,.072,.273,.074)
+        const edge=z<14 ? 11.333 : 16.667
+        s.box(sun,x,.009,edge,1,.014,.216)
+        for (const dx of [-.349,0,.349]) s.box(ink,x+dx,.016,edge,.143,.011,.271,0,.69)
+      }
     }
+    if (row[x]!=='.' || row[x-1]!=='#' || row[x+1]!=='#') continue
+    for (const side of [-.465,.465]) {
+      s.box(ink,x+side,.254,14,.09,.084,5.01)
+      for (let z=12;z<=16;z++) s.box(orange,x+side,.107,z,.117,.369,.132)
+      s.box(ink,x+side,-.602,14,.086,1.182,5)
+    }
+    for (let i=0;i<14;i++) s.box(0xa65549,x,.012,11.691+i*.36,.879,.01,.038)
   }
   s.mesh(parent)
 }
@@ -181,23 +197,39 @@ type Fold = { object: Object3D; x:number; z:number; min:number }
 
 export function district(map: District) {
   const root = new Group(), folds: Fold[] = []
-  const theme = map.id === 'bazaar' ? 1 : map.id === 'platform' ? 2 : 0
+  const railway=map.grid.filter(row => row.includes('#')).length>2
+  const theme = railway ? 2 : ['bazaar','gen-paper','gen-silk','gen-switch'].includes(map.id) ? 1 : 0
+  const seedShift = map.id.startsWith('gen-') ? [...map.id].reduce((sum,c) => sum+c.charCodeAt(0),0) : 0
   ground(root,map,theme)
   street(root,map)
-  if (theme === 2) station(root)
+  if (railway) station(root,map)
 
   // Cut each solid run into lots. Keep the true grid footprint when a facade
   // drops under the camera, so the player can still see where the wall is.
   const solid = map.grid.map(row => [...row].map(c => c === 'X'))
+  // Recess shop fronts on generated maps. Their sign tiles are building
+  // cells, so an unbroken facade would swallow the actual clue.
+  const plinths = new Shapes()
+  let recessed = false
+  for (const {x,y:z} of map.signs) {
+    if (!solid[z][x]) continue
+    for (const dx of [-1,0,1]) if (solid[z][x+dx]) {
+      solid[z][x+dx]=false
+      plinths.box(ink,x+dx,-.38,z,1,1.12,1)
+      plinths.box(cream,x+dx,.183,z,1,.07,1)
+    }
+    recessed=true
+  }
+  if (recessed) plinths.mesh(root)
   const open = (x:number,z:number) => '.='.includes(map.grid[z]?.[x] ?? 'X')
   for (let z=0; z<map.grid.length; z++) for (let x=0; x<map.grid[z].length; x++) {
-    if (map.grid[z][x] === '#' && theme === 0) {
+    if (map.grid[z][x] === '#' && !railway) {
       const s = new Shapes()
       wall(s,x)
       folds.push({object:s.mesh(root,x,0,z),x,z,min:.35})
     }
     if (!solid[z][x]) continue
-    const seed = x*17 + z*13
+    const seed = x*17 + z*13 + seedShift
     let width=1, depth=1
     while (width<3+seed%2 && solid[z][x+width]) width++
     while (depth<3 && solid[z+depth]?.slice(x,x+width).every(Boolean)) depth++
@@ -214,6 +246,6 @@ export function district(map: District) {
     }
     folds.push({object:s.mesh(root,cx,0,cz,side*Math.PI/2),x:cx,z:cz,min:.06})
   }
-  const signs = map.signs.map(sign => landmark(root,sign))
+  const signs = map.signs.map(sign => landmark(root,sign,map.id))
   return { root, folds, signs }
 }

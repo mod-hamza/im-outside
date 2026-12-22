@@ -19,3 +19,16 @@ test('screen controls and horn captions stay in agreement through every orbit', 
   compass.orbit(0)
   expect(compass.direction({x:1,y:1})).toEqual({x:1,y:1})
 })
+
+test('the spatial listener rotates with the actual camera and preserves separation', () => {
+  const compass = new Compass()
+  for (let i = 0; i < 4; i++) {
+    const angle = .462+i*Math.PI/2
+    const rear = compass.listener({ x: Math.sin(angle), y: Math.cos(angle) })
+    expect(rear.x).toBeCloseTo(0)
+    expect(rear.y).toBeCloseTo(1)
+    const offset = compass.listener({ x: -3, y: 4 })
+    expect(Math.hypot(offset.x,offset.y)).toBeCloseTo(5)
+    compass.orbit(1)
+  }
+})

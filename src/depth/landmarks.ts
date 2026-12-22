@@ -67,8 +67,10 @@ function tank(s:Shapes) {
   s.drum(0xffdd57,0,2.399,0,.996,.093)
   s.drum(ink,0,2.487,0,.366,.092)
   s.drum(cream,0,2.106,0,.942,.089)
-  for (const x of [.37,.668]) s.box(ink,x,1.853,.433,.048,1.481,.061)
-  for (let i=0;i<6;i++) s.box(ink,.517,1.31+.236*i,.432,.298,.043,.05)
+  for (const z of [-.433,.433]) {
+    for (const x of [.37,.668]) s.box(ink,x,1.853,z,.048,1.481,.061)
+    for (let i=0;i<6;i++) s.box(ink,.517,1.31+.236*i,z,.298,.043,.05)
+  }
 }
 
 function arch(s:Shapes, color:number) {
@@ -77,11 +79,11 @@ function arch(s:Shapes, color:number) {
   s.box(cream,0,1.734,-.211,2.258,.075,.277)
 }
 
-export function landmark(parent:Group, sign:District['signs'][number]) {
+export function landmark(parent:Group, sign:District['signs'][number], mapId:string) {
   const site = new Group(), s = new Shapes()
   const {icon,x,y:z,label} = sign
-  const yaw = icon==='laundry' ? -front : x===5 ? front : z>14 ? Math.PI : 0
-  const offset = icon === 'fish' ? -.97 : 0
+  const yaw = mapId==='bazaar' && icon==='laundry' ? -front : x===5 ? front : z>14 ? Math.PI : 0
+  const offset = icon==='fish' && mapId==='twin' ? -.97 : mapId.startsWith('gen-') && z>14 ? -.39 : 0
   site.position.set(x+offset,0,z)
   site.rotation.y = yaw
   parent.add(site)
@@ -111,8 +113,8 @@ export function landmark(parent:Group, sign:District['signs'][number]) {
       break
     case 'cross':
       s.box(cream,0,.987,0,1.34,1.976,.427)
-      s.box(red,0,1.487,0,1.06,.36,.453)
-      s.box(red,0,1.487,0,.36,1.064,.454)
+      s.box(jade,0,1.487,0,1.06,.36,.453)
+      s.box(jade,0,1.487,0,.36,1.064,.454)
       accent='#ff7d6c'
       break
     case 'bus':
@@ -178,7 +180,7 @@ export function landmark(parent:Group, sign:District['signs'][number]) {
       break
     case 'suitcase':
       s.box(ink,0,1.352,0,.48,.492,.142)
-      s.box(orange,0,.842,0,1.354,.976,.627)
+      s.box(red,0,.842,0,1.354,.976,.627)
       for (const side of [-1,1]) {
         s.box(cream,.411*side,.842,0,.155,.992,.653)
         s.ball(ink,.411*side,.247,0,.271)
@@ -187,9 +189,9 @@ export function landmark(parent:Group, sign:District['signs'][number]) {
       break
     case 'news':
       stall(s,0x456e97)
-      for (const x of [-.449,0,.449]) {
-        s.box(cream,x,.634,.397,.373,.657,.103)
-        for (let i=0;i<4;i++) s.box(ink,x,.498+i*.087,.453,.295,.051,.032)
+      for (const side of [-1,1]) for (const x of [-.449,0,.449]) {
+        s.box(cream,x,.634,.397*side,.373,.657,.103)
+        for (let i=0;i<4;i++) s.box(ink,x,.498+i*.087,.453*side,.295,.051,.032)
       }
       height=1.875
       break

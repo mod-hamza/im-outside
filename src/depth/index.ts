@@ -12,6 +12,7 @@ import { Shapes, cream, orange, sun, paint, tau } from './shapes'
 export type DepthView = View & {
   orbit(delta:number): void
   direction(input:Point): Point
+  listener(offset:Point): Point
   side(caption:string): string
 }
 
@@ -106,7 +107,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
       reveal=replay(s)
       scene.add(reveal.root)
     }
-    const yaw = compass.turns*Math.PI/2 + .462
+    const yaw = compass.yaw
     const dx=Math.sin(yaw), dz=Math.cos(yaw)
     if (reveal) {
       const distance = Math.max(reveal.width/camera.aspect,reveal.height)*1.38
@@ -210,6 +211,7 @@ export function createDepth(canvas: HTMLCanvasElement): DepthView {
     draw,tile,
     orbit: delta => compass.orbit(delta),
     direction: input => compass.direction(input),
+    listener: offset => compass.listener(offset),
     side: caption => compass.side(caption),
   }
   views.set(canvas,view)
