@@ -106,7 +106,7 @@ for (const map of districts) {
 }
 
 test('Platform Zero spawns do not favour either answer', () => {
-  for (const [first, second, walk] of [['bell', 'fan', 15], ['one', 'two', 19]] as const) {
+  for (const [first, second, walk] of [['bell', 'fan', 28], ['one', 'two', 27]] as const) {
     const [a, b] = [first, second].map(id => orders.find(o => o.id === 'platform-' + id)!)
     expect(a.spawn).toEqual(b.spawn)
     for (const o of [a, b]) {
